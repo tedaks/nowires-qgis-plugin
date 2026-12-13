@@ -1,10 +1,10 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
 """Verify all 4 algorithms register their parameters correctly with QGIS."""
 
 import os
+
 import pytest
 
 try:
@@ -24,8 +24,9 @@ pytestmark = [
 
 @pytest.fixture
 def provider(qgis_app):
-    from NoWires.provider import NoWiresProvider
     from qgis.core import QgsApplication
+
+    from NoWires.provider import NoWiresProvider
     registry = QgsApplication.processingRegistry()
     p = NoWiresProvider()
     registry.addProvider(p)
@@ -39,7 +40,7 @@ def _get_algorithm(provider, name):
         if alg.name() == name:
             alg.initAlgorithm("")
             return alg
-    pytest.skip("Algorithm {} not found".format(name))
+    pytest.skip(f"Algorithm {name} not found")
 
 
 EXPECTED_P2P_PARAMS = [
@@ -95,15 +96,15 @@ class TestP2PParameterRegistration:
         alg = _get_algorithm(provider, "p2p_analysis")
         param_names = [p.name() for p in alg.parameterDefinitions()]
         for expected in EXPECTED_P2P_PARAMS:
-            assert expected in param_names, "Missing param: {} (have: {})".format(
-                expected, sorted(param_names))
+            assert expected in param_names, (
+                f"Missing param: {expected} (have: {sorted(param_names)})")
 
     def test_no_extra_params(self, provider):
         alg = _get_algorithm(provider, "p2p_analysis")
-        param_names = set(p.name() for p in alg.parameterDefinitions())
+        param_names = {p.name() for p in alg.parameterDefinitions()}
         expected_set = set(EXPECTED_P2P_PARAMS)
         extra = param_names - expected_set
-        assert not extra, "Unexpected extra params: {}".format(sorted(extra))
+        assert not extra, f"Unexpected extra params: {sorted(extra)}"
 
     def test_point_params_are_points(self, provider):
         from qgis.core import QgsProcessingParameterPoint
@@ -125,7 +126,7 @@ class TestCoverageParameterRegistration:
         alg = _get_algorithm(provider, "coverage_analysis")
         param_names = [p.name() for p in alg.parameterDefinitions()]
         for expected in EXPECTED_COVERAGE_PARAMS:
-            assert expected in param_names, "Missing param: {}".format(expected)
+            assert expected in param_names, f"Missing param: {expected}"
 
     def test_radius_param_has_bounds(self, provider):
         from qgis.core import QgsProcessingParameterNumber
@@ -156,7 +157,7 @@ class TestBatchParameterRegistration:
         alg = _get_algorithm(provider, "batch_p2p_analysis")
         param_names = [p.name() for p in alg.parameterDefinitions()]
         for expected in EXPECTED_BATCH_PARAMS:
-            assert expected in param_names, "Missing param: {}".format(expected)
+            assert expected in param_names, f"Missing param: {expected}"
 
     def test_feature_source_params(self, provider):
         from qgis.core import QgsProcessingParameterFeatureSource

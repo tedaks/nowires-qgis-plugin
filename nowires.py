@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -23,18 +22,17 @@ import sys
 import tempfile
 from typing import Any
 
+from qgis.core import QgsApplication
 from qgis.PyQt.QtCore import QTimer
 from qgis.PyQt.QtGui import QAction, QIcon, QPixmap
 from qgis.PyQt.QtWidgets import QInputDialog
 
-from qgis.core import QgsApplication
-
-from NoWires.radio_coverage.legend import remove_coverage_legend
-from NoWires.radio_coverage.opacity import find_latest_coverage_layer, CoverageOpacityDialog
-from NoWires.provider import NoWiresProvider
-from NoWires.three_d import SCENE_MODE_GLOBE, SCENE_MODE_LOCAL, open_nowires_3d_view
 from NoWires.cache_manager import clear_dem_cache, format_cache_size, get_cache_size
 from NoWires.constants import BYTES_PER_MEBIBYTE
+from NoWires.provider import NoWiresProvider
+from NoWires.radio_coverage.legend import remove_coverage_legend
+from NoWires.radio_coverage.opacity import CoverageOpacityDialog, find_latest_coverage_layer
+from NoWires.three_d import SCENE_MODE_GLOBE, SCENE_MODE_LOCAL, open_nowires_3d_view
 
 logger = logging.getLogger(__name__)
 
@@ -138,9 +136,9 @@ class NoWiresPlugin:
         if stale > 0:
             from qgis.core import QgsMessageLog
             QgsMessageLog.logMessage(
-                "NoWires: {} stale temporary director(y/ies) in {}. "
+                f"NoWires: {stale} stale temporary director(y/ies) in {tempfile.gettempdir()}. "
                 "These are left for QGIS layer loading and can be "
-                "safely deleted when QGIS is closed.".format(stale, tempfile.gettempdir()),
+                "safely deleted when QGIS is closed.",
                 "NoWires")
 
     @staticmethod
@@ -149,7 +147,7 @@ class NoWiresPlugin:
             return
         try:
             from NoWires.shared_dem_grid import cleanup_stale_shm_entries
-            cleanup_stale_shm_entries("/dev/shm", os.geteuid())
+            cleanup_stale_shm_entries("/dev/shm", os.geteuid())  # noqa: S108 - POSIX shm dir constant
         except OSError as exc:
             logger.debug("shared memory cleanup: %s", exc)
 
@@ -169,11 +167,12 @@ class NoWiresPlugin:
                 return
             removed, freed = clear_dem_cache()
             self.iface.messageBar().pushSuccess(
-                "NoWires", "Removed {} cached tile(s) (~{:.1f} MB freed).".format(
-                    removed, freed / BYTES_PER_MEBIBYTE))
+                "NoWires",
+                f"Removed {removed} cached tile(s) "
+                f"(~{freed / BYTES_PER_MEBIBYTE:.1f} MB freed).")
         except Exception as exc:
             self.iface.messageBar().pushWarning(
-                "NoWires", "Cache cleanup failed: {}".format(exc))
+                "NoWires", f"Cache cleanup failed: {exc}")
 
     def unload(self) -> None:
         """Remove plugin elements."""

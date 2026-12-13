@@ -1,11 +1,9 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
 """Regression tests for coverage comparison algorithm parameter wiring."""
 
 import os
-
 
 PLUGIN_DIR = os.path.join(os.path.dirname(__file__), "..")
 COMP_SOURCES = [
@@ -26,7 +24,7 @@ COMP_SOURCES = [
 def _comp_source():
     parts = []
     for path in COMP_SOURCES:
-        with open(path, "r", encoding="utf-8") as handle:
+        with open(path, encoding="utf-8") as handle:
             parts.append(handle.read())
     return "\n".join(parts)
 
@@ -115,7 +113,8 @@ def test_comparison_algorithm_uses_output_dir_for_each_missing_output():
 def test_comparison_algorithm_gdal_try_finally():
     source = _comp_source()
     assert "finally:" in source
-    assert "ds_delta = None" in source or "ds = None" in source or "del ds" in source or "del ds_delta" in source
+    assert ("ds_delta = None" in source or "ds = None" in source
+            or "del ds" in source or "del ds_delta" in source)
 
 
 def test_comparison_algorithm_tx_position_warning():

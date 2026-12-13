@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -42,9 +41,9 @@ class TestComparisonParamsConstants:
             assert t > 0.0
 
     def test_panel_a_and_b_have_same_structure(self):
-        from NoWires.comparison.params import PANEL_A_CONSTANTS, PANEL_B_CONSTANTS, _PANEL_KEYS
-        a_keys = set(f"PANEL_A_{k}" for k in _PANEL_KEYS)
-        b_keys = set(f"PANEL_B_{k}" for k in _PANEL_KEYS)
+        from NoWires.comparison.params import _PANEL_KEYS, PANEL_A_CONSTANTS, PANEL_B_CONSTANTS
+        a_keys = {f"PANEL_A_{k}" for k in _PANEL_KEYS}
+        b_keys = {f"PANEL_B_{k}" for k in _PANEL_KEYS}
         assert set(PANEL_A_CONSTANTS.keys()) == a_keys
         assert set(PANEL_B_CONSTANTS.keys()) == b_keys
 
@@ -67,8 +66,9 @@ class TestMakePanelConfig:
         assert expected.issubset(set(config.keys()))
 
     def test_height_param_creates_valid_parameter(self):
-        from NoWires.comparison.params import make_panel_config
         import qgis.core as _qc
+
+        from NoWires.comparison.params import make_panel_config
         QPN = getattr(_qc, "QgsProcessingParameterNumber", None)
         if QPN is None:
             QPN = _qc.QgsProcessingParameterNumber
@@ -77,7 +77,7 @@ class TestMakePanelConfig:
         if isinstance(QPN, type):
             assert isinstance(param, QPN)
         else:
-            assert hasattr(param, "name") and callable(getattr(param, "name"))
+            assert hasattr(param, "name") and callable(param.name)
             assert param.name() == "PANEL_A_TX_HEIGHT"
 
     def test_freq_param_has_bounds(self):

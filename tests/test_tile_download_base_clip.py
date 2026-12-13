@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Tests for tile_download_base clip_and_merge_tiles with synthetic GeoTIFF fixtures."""
@@ -9,13 +8,15 @@ import numpy as np
 import pytest
 
 try:
-    from osgeo import gdal, osr
     from unittest.mock import MagicMock
+
+    from osgeo import gdal, osr
     _REAL_GDAL = not isinstance(gdal, MagicMock)
 except ImportError:
     _REAL_GDAL = False
 
-pytestmark = pytest.mark.skipif(not _REAL_GDAL, reason="Real GDAL not available (mocked by conftest)")
+pytestmark = pytest.mark.skipif(
+    not _REAL_GDAL, reason="Real GDAL not available (mocked by conftest)")
 
 from NoWires.tile_merge import clip_and_merge_tiles
 

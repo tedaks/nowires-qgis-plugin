@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -28,6 +27,7 @@ project's own tests; see NOTICE.md for attribution.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import random
@@ -65,13 +65,13 @@ _RETRYABLE_STATUS = (408, 425, 429)
 def _redact_query(url: str) -> str:
     """Drop the query and fragment from *url* so signed URLs are log-safe."""
     parts = urlsplit(url)
-    return "{}://{}{}".format(parts.scheme, parts.netloc, parts.path) if parts.scheme \
+    return f"{parts.scheme}://{parts.netloc}{parts.path}" if parts.scheme \
         else parts.path
 
 
 def _backoff_seconds(attempt: int) -> float:
     """Exponential backoff with full jitter: [2**attempt, 2**attempt + 1)."""
-    return (2.0 ** attempt) + random.random()
+    return (2.0 ** attempt) + random.random()  # noqa: S311 - retry jitter, non-cryptographic
 
 
 def _classify_http_error(error, attempt):
@@ -128,10 +128,8 @@ def _serve_from_cache(local_tif, base_name_label, feedback):
 
 
 def _cleanup_tmp(path):
-    try:
+    with contextlib.suppress(OSError):
         os.unlink(path)
-    except OSError:
-        pass
 
 
 def _download_to_tmp(opener, tile_url, tmp_path, base_url, socket_timeout,
@@ -219,7 +217,7 @@ def download_tile_with_retry(
             bytes_received, expected = _download_to_tmp(
                 opener, tile_url, tmp_path, base_url, socket_timeout,
                 max_bytes, base_name_label, feedback)
-        except Exception as error:  # noqa: BLE001 - classified below
+        except Exception as error:
             _cleanup_tmp(tmp_path)
             action, wait = _classify_http_error(error, attempt)
             if action == _GIVE_UP:
@@ -229,8 +227,7 @@ def download_tile_with_retry(
                             "Tile not available (HTTP 404): " + base_name_label)
                     else:
                         feedback.pushInfo(
-                            "Non-retryable HTTP {} error for {}".format(
-                                error.code, base_name_label))
+                            f"Non-retryable HTTP {error.code} error for {base_name_label}")
                 return None
             if attempt < max_retries - 1:
                 time.sleep(wait)

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -186,10 +185,10 @@ from clutter.context import ClutterLossContext
 
 
 def _ctx(**overrides):
-    base = dict(
-        frequency_mhz=1000.0, distance_m=1000.0,
-        tx_height_m=30.0, rx_height_m=2.0, model="advanced",
-    )
+    base = {
+        "frequency_mhz": 1000.0, "distance_m": 1000.0,
+        "tx_height_m": 30.0, "rx_height_m": 2.0, "model": "advanced",
+    }
     base.update(overrides)
     return ClutterLossContext(**base)
 

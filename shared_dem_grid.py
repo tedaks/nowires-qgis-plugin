@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -115,14 +114,15 @@ class SharedDEMGrid:
         # smaller still. Embedding the creator PID lets cleanup on shared
         # workstations distinguish stale entries from other users' live
         # segments (see NoWiresPlugin._cleanup_stale_shared_memory).
-        name = "nowires_dem_{}_{}".format(os.getpid(), uuid.uuid4().hex[:9])
+        name = f"nowires_dem_{os.getpid()}_{uuid.uuid4().hex[:9]}"
         shm = multiprocessing.shared_memory.SharedMemory(
             create=True,
             name=name,
             size=grid_data.nbytes,
         )
         try:
-            shared_arr: np.ndarray = np.ndarray(grid_data.shape, dtype=grid_data.dtype, buffer=shm.buf)
+            shared_arr: np.ndarray = np.ndarray(
+                grid_data.shape, dtype=grid_data.dtype, buffer=shm.buf)
             shared_arr[:] = grid_data[:]
         except Exception:
             try:

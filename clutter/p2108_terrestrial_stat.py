@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 
@@ -16,7 +15,11 @@ import math
 
 import numpy as np
 
-from NoWires.clutter.p2108_common import q_inv_complementary_normal, validate_distance_km, validate_frequency_ghz
+from NoWires.clutter.p2108_common import (
+    q_inv_complementary_normal,
+    validate_distance_km,
+    validate_frequency_ghz,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -98,5 +101,4 @@ def clutter_loss_p2108_terrestrial_stat_vec(d_km_arr, f_ghz, p=50.0):
     result = -5.0 * np.log10(w_l + w_s) - sigma_cb * q_inv
     result = np.maximum(result, 0.0)
     L_cap = _compute_capped(f_ghz, p)
-    result = np.minimum(result, L_cap)
-    return result
+    return np.minimum(result, L_cap)

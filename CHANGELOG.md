@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.2] - 2026-12-13
+
+### Changed
+
+- Adopt an expanded Ruff rule set (bandit, bugbear, pyupgrade, flake8-simplify, isort, flake8-tidy-imports, pycodestyle) and apply the resulting mechanical fixes repo-wide — f-string migration, import reordering, `dict()` literals, `contextlib.suppress`, `raise … from`, and `X | None` hints — with zero behavior change.
+
 ## [3.0.1] - 2026-06-02
 
 ### Correctness

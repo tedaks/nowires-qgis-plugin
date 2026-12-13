@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -19,25 +18,32 @@ Portions adapted from tedaks/nowires (MIT). See NOTICE.md.
 
 import logging
 from typing import Any
+
 from qgis.core import QgsProcessingException
+
+from NoWires.antenna import antenna_preset_key
 from NoWires.base_algorithm import NoWiresAlgorithm, install_constants
+from NoWires.batch.analysis_params import BatchAnalysisParams
+from NoWires.batch.outputs import (
+    _feat_attr,
+    compute_batch_links,
+    rank_batch_results,
+)
+from NoWires.batch.params import BATCH_PARAM_CONSTANTS, add_batch_params
+from NoWires.batch.writer import write_batch_outputs
+from NoWires.clutter import ensure_clutter_grid_for_area
 from NoWires.constants import METERS_PER_DEGREE_LAT, WGS84_CRS
 from NoWires.dem_downloader import ensure_dem_for_area
 from NoWires.elevation import ElevationGrid
 from NoWires.geo_bounds import aoi_padding_deg, shortest_longitude_bounds_for, validate_coordinates
 from NoWires.radio import (
-    K_FACTOR_PRESETS, resolve_k_factor, resolve_n0, validate_itm_input_ranges,
+    K_FACTOR_PRESETS,
+    resolve_k_factor,
+    resolve_n0,
+    validate_itm_input_ranges,
 )
-from NoWires.antenna import antenna_preset_key
-from NoWires.clutter import ensure_clutter_grid_for_area
 from NoWires.shared_params import extract_clutter_params, extract_link_budget_params
-from NoWires.batch.params import BATCH_PARAM_CONSTANTS, add_batch_params
-from NoWires.batch.outputs import (
-    _feat_attr, compute_batch_links, rank_batch_results,
-)
 from NoWires.temp_manager import TempDirManager
-from NoWires.batch.analysis_params import BatchAnalysisParams
-from NoWires.batch.writer import write_batch_outputs
 
 logger = logging.getLogger(__name__)
 
@@ -93,10 +99,9 @@ def _extract_batch_radio_params(algorithm, parameters, context, feedback=None):
     n0 = resolve_n0(pi, decouple_n0, user_n0)
     if n0 != user_n0 and feedback is not None:
         feedback.pushInfo(
-            "Surface refractivity N0 set to {:.0f} N-units by the selected "
-            "k-factor preset (was {:.0f}). Enable 'Decouple N0 from k-factor "
-            "preset' or choose the Custom preset to use your own N0.".format(
-                n0, user_n0))
+            f"Surface refractivity N0 set to {n0:.0f} N-units by the selected "
+            f"k-factor preset (was {user_n0:.0f}). Enable 'Decouple N0 from k-factor "
+            "preset' or choose the Custom preset to use your own N0.")
     epsilon = _pD(p, algorithm.EPSILON, context)
     sigma = _pD(p, algorithm.SIGMA, context)
     validate_itm_input_ranges(tx_height_m=tx_h, rx_height_m=rx_h, frequency_mhz=f_mhz,
@@ -106,17 +111,17 @@ def _extract_batch_radio_params(algorithm, parameters, context, feedback=None):
     c = extract_clutter_params(algorithm, parameters, context)
     tfb = _pD(p, algorithm.TX_FRONT_BACK_DB, context)
     rfb = _pD(p, algorithm.RX_FRONT_BACK_DB, context)
-    return dict(tx_h=tx_h, rx_h=rx_h, f_mhz=f_mhz, polarization=polarization,
-        climate=climate, time_pct=time_pct, location_pct=location_pct,
-        situation_pct=situation_pct, tx_power=tx_power, tx_gain_d=tx_gain_d,
-        rx_gain_d=rx_gain_d, cable_loss=cable_loss, rx_sens=rx_sens, tx_pk=tx_pk,
-        rx_pk=rx_pk, tx_az=tx_az, rx_az=rx_az, kf=kf, n0=n0, epsilon=epsilon,
-        sigma=sigma, ce=c.enabled, cg=c.grid, tco=c.tx_override, rco=c.rx_override,
-        tfb=tfb, rfb=rfb,
-        clutter_model=c.model, cch_override_m=c.cch_override_m,
-        clutter_percentile=c.percentile, street_width_m=c.street_width_m,
-        bel_enabled=c.bel_enabled, bel_building_type=c.bel_building_type,
-        bel_elevation_angle_deg=c.bel_elevation_angle_deg)
+    return {"tx_h": tx_h, "rx_h": rx_h, "f_mhz": f_mhz, "polarization": polarization,
+        "climate": climate, "time_pct": time_pct, "location_pct": location_pct,
+        "situation_pct": situation_pct, "tx_power": tx_power, "tx_gain_d": tx_gain_d,
+        "rx_gain_d": rx_gain_d, "cable_loss": cable_loss, "rx_sens": rx_sens, "tx_pk": tx_pk,
+        "rx_pk": rx_pk, "tx_az": tx_az, "rx_az": rx_az, "kf": kf, "n0": n0, "epsilon": epsilon,
+        "sigma": sigma, "ce": c.enabled, "cg": c.grid, "tco": c.tx_override, "rco": c.rx_override,
+        "tfb": tfb, "rfb": rfb,
+        "clutter_model": c.model, "cch_override_m": c.cch_override_m,
+        "clutter_percentile": c.percentile, "street_width_m": c.street_width_m,
+        "bel_enabled": c.bel_enabled, "bel_building_type": c.bel_building_type,
+        "bel_elevation_angle_deg": c.bel_elevation_angle_deg}
 
 def _collect_batch_inputs(algorithm, parameters, context, feedback):
     from qgis.core import QgsCoordinateTransform
@@ -142,7 +147,7 @@ def _collect_batch_inputs(algorithm, parameters, context, feedback):
         rx_points = _features_to_points(rx_pts, rx_src.sourceCrs(), _xform, 10.0)
         if not rx_points:
             raise QgsProcessingException("No valid RX points found.")
-        feedback.pushInfo("One-to-Many: {} RX points".format(len(rx_points)))
+        feedback.pushInfo(f"One-to-Many: {len(rx_points)} RX points")
         validate_coordinates(tx_pt.y(), tx_pt.x(), "TX")
         for pt in rx_points:
             validate_coordinates(pt["lat"], pt["lon"], "RX")
@@ -163,7 +168,7 @@ def _collect_batch_inputs(algorithm, parameters, context, feedback):
         validate_coordinates(rx_pt.y(), rx_pt.x(), "RX")
         for tx in candidate_tx:
             validate_coordinates(tx["lat"], tx["lon"], "TX")
-        feedback.pushInfo("Many-to-One: {} TX sites".format(len(candidate_tx)))
+        feedback.pushInfo(f"Many-to-One: {len(candidate_tx)} TX sites")
     rp = _extract_batch_radio_params(algorithm, parameters, context, feedback)
     lats = [pt["lat"] for pt in candidate_tx] + [pt["lat"] for pt in rx_points]
     lons = [pt["lon"] for pt in candidate_tx] + [pt["lon"] for pt in rx_points]
@@ -217,8 +222,8 @@ def _collect_batch_inputs(algorithm, parameters, context, feedback):
 def _report_batch_results(feedback, results, mode):
     feedback.pushInfo("\n" + "=" * 50 + "\nBATCH P2P RESULTS\n" + "=" * 50)
     viable = sum(1 for r in results if r["status"] == "VIABLE")
-    feedback.pushInfo("Total links computed: {}".format(len(results)))
-    feedback.pushInfo("Viable links: {} / {}".format(viable, len(results)))
+    feedback.pushInfo(f"Total links computed: {len(results)}")
+    feedback.pushInfo(f"Viable links: {viable} / {len(results)}")
     feedback.pushInfo("Top 5 ranked results:")
     for i, r in enumerate(results[:5]):
         cl = r["tx_lat"] if mode == 1 else r["rx_lat"]
@@ -242,7 +247,7 @@ class BatchAnalysisAlgorithm(NoWiresAlgorithm):
         tmp_mgr = TempDirManager()
         rank_by = self.parameterAsEnum(parameters, self.RANK_BY, context)
         inp = _collect_batch_inputs(self, parameters, context, feedback)
-        self._layer_tree_group_name = "NoWires — Batch P2P {:.0f} MHz".format(inp.f_mhz)
+        self._layer_tree_group_name = f"NoWires — Batch P2P {inp.f_mhz:.0f} MHz"
         feedback.pushInfo("Computing batch P2P links...")
         feedback.setProgress(20)
         try:

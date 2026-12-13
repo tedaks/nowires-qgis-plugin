@@ -1,19 +1,18 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Tests for coverage_params.py — extract_coverage_params and add_coverage_params."""
 
 
-from NoWires.radio_coverage.params import (
-    extract_coverage_params,
-    add_coverage_params,
-    PARAM_CONSTANTS,
-)
 from NoWires.radio_coverage.analysis_params import CoverageAnalysisParams
+from NoWires.radio_coverage.params import (
+    PARAM_CONSTANTS,
+    add_coverage_params,
+    extract_coverage_params,
+)
 
 
 def _pname(p):
-    val = getattr(p, "name")
+    val = p.name
     return val() if callable(val) else val
 
 
@@ -21,7 +20,7 @@ class _Alg:
     def __init__(self):
         self._params = {}
         self._added = []
-        for k, v in PARAM_CONSTANTS.items():
+        for k, _v in PARAM_CONSTANTS.items():
             setattr(self, k, k)
 
     def addParameter(self, param):

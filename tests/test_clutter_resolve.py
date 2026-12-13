@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -6,12 +5,12 @@
 
 from unittest.mock import MagicMock
 
+from clutter.categories import legacy_to_advanced_override
 from clutter.resolve import (
     _maybe_warn_low_vhf_p2108_combined,
     _resolve_category,
     resolve_category_advanced,
 )
-from clutter.categories import legacy_to_advanced_override
 
 
 class TestMaybeWarnLowVhfP2108Combined:

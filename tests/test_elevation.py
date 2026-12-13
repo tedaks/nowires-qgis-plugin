@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -11,9 +10,9 @@ import pytest
 
 from elevation import (
     ElevationGrid,
-    haversine_m,
     bearing_deg,
     bearing_destination,
+    haversine_m,
     sample_line_from_grid,
 )
 
@@ -196,9 +195,7 @@ class TestElevationGridSampleOutOfExtent:
         for lat, lon in [(2.0, 0.5), (-1.0, 0.5), (0.5, 2.0), (0.5, -1.0)]:
             value = grid.sample(lat, lon)
             assert math.isnan(value), (
-                "Expected NaN outside DEM extent at ({}, {}), got {}".format(
-                    lat, lon, value
-                )
+                f"Expected NaN outside DEM extent at ({lat}, {lon}), got {value}"
             )
 
     def test_sample_line_crosses_antimeridian_by_shortest_path(self):

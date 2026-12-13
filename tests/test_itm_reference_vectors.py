@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -21,7 +20,6 @@ from itm.propagation import (
     initialize_point_to_point,
     smooth_earth_diffraction,
 )
-
 
 # ---------------------------------------------------------------------------
 # NC1 regression: smooth_earth_diffraction must not raise on extreme inputs

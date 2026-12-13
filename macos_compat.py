@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -23,6 +22,7 @@ These helpers locate a real Python interpreter and configure multiprocessing
 to use it instead.
 """
 
+import contextlib
 import logging
 import multiprocessing
 import os
@@ -52,10 +52,8 @@ def ensure_spawn_start_method():
     import sys
 
     if sys.platform == "darwin":
-        try:
+        with contextlib.suppress(RuntimeError):
             multiprocessing.set_start_method("spawn", force=True)
-        except RuntimeError:
-            pass
 
 
 def _can_spawn(py_exe, env):
@@ -68,7 +66,7 @@ def _can_spawn(py_exe, env):
     """
     import subprocess
     try:
-        result = subprocess.run(
+        result = subprocess.run(  # noqa: S603 - fixed args, no shell; py_exe from trusted interpreter discovery
             [py_exe, "-c", "import encodings"],
             capture_output=True, text=True,
             timeout=float(os.environ.get("NOWIRES_SPAWN_TIMEOUT", "5")),
@@ -120,11 +118,11 @@ def find_macos_python_executable():
     py_major = sys.version_info.major
     py_minor = sys.version_info.minor
     candidates.extend([
-        os.path.join(qgis_macos_dir, "bin", "python{}.{}".format(py_major, py_minor)),
-        os.path.join(qgis_macos_dir, "bin", "python{}".format(py_major)),
+        os.path.join(qgis_macos_dir, "bin", f"python{py_major}.{py_minor}"),
+        os.path.join(qgis_macos_dir, "bin", f"python{py_major}"),
         os.path.join(qgis_macos_dir, "bin", "python"),
-        os.path.join(qgis_macos_dir, "python{}.{}".format(py_major, py_minor)),
-        os.path.join(qgis_macos_dir, "python{}".format(py_major)),
+        os.path.join(qgis_macos_dir, f"python{py_major}.{py_minor}"),
+        os.path.join(qgis_macos_dir, f"python{py_major}"),
     ])
 
     for candidate in candidates:

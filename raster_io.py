@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: MIT
 import numpy as np
 from osgeo import gdal, osr
-
 from qgis.core import QgsProcessingException
 
 from NoWires.constants import COVERAGE_NODATA, GDAL_DRIVER_NAME
@@ -32,7 +31,7 @@ def write_geotiff(path, grid, min_lat, max_lat, min_lon, max_lon, nodata=COVERAG
         raise QgsProcessingException("GDAL GTiff driver not available")
     ds = driver.Create(path, n_cols, n_rows, 1, gdal.GDT_Float32)
     if ds is None:
-        raise QgsProcessingException("GDAL failed to create GeoTIFF: {}".format(path))
+        raise QgsProcessingException(f"GDAL failed to create GeoTIFF: {path}")
     band = None
     try:
         ds.SetGeoTransform([
@@ -46,7 +45,7 @@ def write_geotiff(path, grid, min_lat, max_lat, min_lon, max_lon, nodata=COVERAG
         band.SetNoDataValue(nodata)
         if band.WriteArray(raster) != 0:
             raise QgsProcessingException(
-                "WriteArray failed writing GeoTIFF: {}".format(path))
+                f"WriteArray failed writing GeoTIFF: {path}")
         band.FlushCache()
     finally:
         del band

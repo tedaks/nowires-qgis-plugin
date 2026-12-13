@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -11,14 +10,14 @@ from constants import (
     DEFAULT_PROFILE_STEP_M,
     DEGREE_PADDING,
     EARTH_RADIUS_M,
+    FEET_PER_METER,
+    FRESNEL_60PCT_FACTOR,
     GRID_SIZE_OPTIONS,
     GRID_SIZE_PRESETS,
     ITM_LOSS_UPPER_BOUND,
     K_FACTOR_PRESETS_OPTIONS,
     MAX_AOI_EXTENT_DEGREES,
     METERS_PER_DEGREE_LAT,
-    FEET_PER_METER,
-    FRESNEL_60PCT_FACTOR,
     POLARIZATION_NAMES,
 )
 from defaults import (
@@ -27,6 +26,7 @@ from defaults import (
     DEFAULT_CABLE_LOSS_DB,
     DEFAULT_CLUTTER_PERCENTILE,
     DEFAULT_DOWNTILT_DEG,
+    DEFAULT_EPSILON,
     DEFAULT_FREQ_MHZ,
     DEFAULT_FRONT_BACK_DB,
     DEFAULT_K_FACTOR,
@@ -43,7 +43,6 @@ from defaults import (
     DEFAULT_TX_GAIN_DBI,
     DEFAULT_TX_HEIGHT_M,
     DEFAULT_TX_POWER_DBM,
-    DEFAULT_EPSILON,
 )
 
 
@@ -98,7 +97,7 @@ def test_grid_size_presets_length_matches_options():
 
 
 def test_grid_size_presets_match_options_numeric_part():
-    for preset, option in zip(GRID_SIZE_PRESETS, GRID_SIZE_OPTIONS):
+    for preset, option in zip(GRID_SIZE_PRESETS, GRID_SIZE_OPTIONS, strict=False):
         numeric = option.split()[0]
         assert str(preset) == numeric
 

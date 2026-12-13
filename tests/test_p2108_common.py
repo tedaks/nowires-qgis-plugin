@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -27,7 +26,8 @@ class TestQInvComplementaryNormal:
         assert q_inv_complementary_normal(5.0) > 0.0 > q_inv_complementary_normal(95.0)
 
     def test_symmetry(self):
-        assert q_inv_complementary_normal(5.0) == pytest.approx(-q_inv_complementary_normal(95.0), abs=1e-10)
+        assert (q_inv_complementary_normal(5.0)
+                == pytest.approx(-q_inv_complementary_normal(95.0), abs=1e-10))
 
     def test_known_value(self):
         q5 = q_inv_complementary_normal(5.0)

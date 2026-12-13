@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -34,7 +33,6 @@ from clutter.p833 import clutter_loss_p833
 from clutter.p2108_height_gain import height_gain_loss
 from clutter.p2108_terrestrial_stat import clutter_loss_p2108_terrestrial_stat
 from clutter.p2109_bel import building_entry_loss
-
 
 _REL_TOL = 1e-9
 _ABS_TOL = 1e-12  # needed for the 0.0 early-return cases

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -9,10 +8,10 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from antenna import (
-    antenna_gain_factor,
-    antenna_config_from_values,
     ANTENNA_PRESET_KEYS,
     _angle_diff_deg,
+    antenna_config_from_values,
+    antenna_gain_factor,
 )
 
 

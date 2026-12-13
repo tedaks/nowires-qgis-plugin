@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -248,8 +247,8 @@ def test_tile_clip_geometry_splits_antimeridian_bounds():
 
 
 def test_coverage_reports_are_written_even_when_raster_layer_is_invalid(monkeypatch, tmp_path):
-    import NoWires.algorithm.coverage as module
     import NoWires.algorithm._coverage_helpers as helpers
+    import NoWires.algorithm.coverage as module
 
     class InvalidRasterLayer:
         def __init__(self, path, name):
@@ -352,13 +351,17 @@ def test_coverage_reports_are_written_even_when_raster_layer_is_invalid(monkeypa
     monkeypatch.setattr(
         helpers,
         "build_coverage_report_payload_for_grid",
-        lambda **_kw: ({"status": {"summary": "ok"}}, np.array([[-80.0]]), np.array([[True]]), None),
+        lambda **_kw: ({"status": {"summary": "ok"}},
+                       np.array([[-80.0]]), np.array([[True]]), None),
     )
     monkeypatch.setattr(helpers, "write_coverage_geotiff", lambda *args: None)
     monkeypatch.setattr(helpers, "report_coverage_results", lambda *args, **kwargs: None)
-    monkeypatch.setattr(helpers, "write_report_csv", lambda path, payload: writes.append(("csv", path)))
-    monkeypatch.setattr(helpers, "write_report_json", lambda path, payload: writes.append(("json", path)))
-    monkeypatch.setattr(helpers, "write_report_html", lambda path, payload, title: writes.append(("html", path)))
+    monkeypatch.setattr(helpers, "write_report_csv",
+                        lambda path, payload: writes.append(("csv", path)))
+    monkeypatch.setattr(helpers, "write_report_json",
+                        lambda path, payload: writes.append(("json", path)))
+    monkeypatch.setattr(helpers, "write_report_html",
+                        lambda path, payload, title: writes.append(("html", path)))
 
     alg.processAlgorithm(params, object(), Feedback())
 

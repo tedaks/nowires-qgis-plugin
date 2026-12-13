@@ -85,7 +85,7 @@ def test_add_batch_params_registers_link_params(fake_alg):
     names = {p.name() for p in fake_alg.params}
     for expected in ("TX_HEIGHT", "RX_HEIGHT", "FREQ_MHZ", "POLARIZATION", "CLIMATE",
                      "TIME_PCT", "LOCATION_PCT", "SITUATION_PCT"):
-        assert expected in names, "Missing param: {}".format(expected)
+        assert expected in names, f"Missing param: {expected}"
 
 
 @pytest.mark.skipif(not _HAS_QGIS, reason="QGIS not available")
@@ -95,7 +95,7 @@ def test_add_batch_params_registers_antenna_params(fake_alg):
     names = {p.name() for p in fake_alg.params}
     for expected in ("TX_ANTENNA_PRESET", "TX_ANTENNA_AZ", "TX_FRONT_BACK_DB",
                      "RX_ANTENNA_PRESET", "RX_ANTENNA_AZ", "RX_FRONT_BACK_DB"):
-        assert expected in names, "Missing param: {}".format(expected)
+        assert expected in names, f"Missing param: {expected}"
 
 
 @pytest.mark.skipif(not _HAS_QGIS, reason="QGIS not available")
@@ -104,14 +104,14 @@ def test_add_batch_params_registers_output_params(fake_alg):
     add_batch_params(fake_alg)
     names = {p.name() for p in fake_alg.params}
     for expected in ("RANK_BY", "OUTPUT_MARKERS", "OUTPUT_CSV", "OUTPUT_JSON"):
-        assert expected in names, "Missing param: {}".format(expected)
+        assert expected in names, f"Missing param: {expected}"
 
 
 @pytest.mark.skipif(not _HAS_QGIS, reason="QGIS not available")
 def test_freq_mhz_has_correct_default_and_bounds(fake_alg):
     from NoWires.batch.params import add_batch_params
     from NoWires.defaults import DEFAULT_FREQ_MHZ
-    from NoWires.radio import ITM_MIN_FREQUENCY_MHZ, ITM_MAX_FREQUENCY_MHZ
+    from NoWires.radio import ITM_MAX_FREQUENCY_MHZ, ITM_MIN_FREQUENCY_MHZ
 
     add_batch_params(fake_alg)
     param = next(p for p in fake_alg.params if p.name() == "FREQ_MHZ")
@@ -125,7 +125,7 @@ def test_freq_mhz_has_correct_default_and_bounds(fake_alg):
 def test_tx_height_has_correct_default_and_bounds(fake_alg):
     from NoWires.batch.params import add_batch_params
     from NoWires.defaults import DEFAULT_TX_HEIGHT_M
-    from NoWires.radio import ITM_MIN_TERMINAL_HEIGHT_M, ITM_MAX_TERMINAL_HEIGHT_M
+    from NoWires.radio import ITM_MAX_TERMINAL_HEIGHT_M, ITM_MIN_TERMINAL_HEIGHT_M
 
     add_batch_params(fake_alg)
     param = next(p for p in fake_alg.params if p.name() == "TX_HEIGHT")
@@ -160,8 +160,7 @@ def test_climate_has_enum_and_defaults(fake_alg):
 
 @pytest.mark.skipif(not _HAS_QGIS, reason="QGIS not available")
 def test_rank_by_is_enum_with_default_zero(fake_alg):
-    from NoWires.batch.params import add_batch_params
-    from NoWires.batch.params import RANK_BY_OPTIONS
+    from NoWires.batch.params import RANK_BY_OPTIONS, add_batch_params
 
     add_batch_params(fake_alg)
     param = next(p for p in fake_alg.params if p.name() == "RANK_BY")

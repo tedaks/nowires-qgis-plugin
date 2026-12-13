@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -8,9 +7,9 @@ Tests import and verify the actual plugin modules (nan_utils, itm.propagation)
 rather than reimplementing their logic inline.
 """
 
-import os
-import math
 import importlib.util
+import math
+import os
 import sys
 import types
 from types import SimpleNamespace
@@ -18,11 +17,11 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from itm.propagation import free_space_loss
+from nan_utils import interpolate_nan_array, interpolate_nan_elevations
+from NoWires.constants import ITM_LOSS_UPPER_BOUND
 from NoWires.p2p.analysis_params import P2PAnalysisParams
 from NoWires.radio import ITMResult
-from NoWires.constants import ITM_LOSS_UPPER_BOUND
-from nan_utils import interpolate_nan_elevations, interpolate_nan_array
-from itm.propagation import free_space_loss
 
 
 class TestNaNInterpolation:
@@ -207,7 +206,9 @@ def test_run_p2p_analysis_closes_auto_clutter_grid(monkeypatch):
     monkeypatch.setattr(
         p2p_compute,
         "_write_p2p_output_layers",
-        lambda *args, **kwargs: ("/tmp/profile.gpkg", "/tmp/fresnel.gpkg", "/tmp/fresnel_lines.gpkg", "/tmp/markers.gpkg"),
+        lambda *args, **kwargs: (
+            "/tmp/profile.gpkg", "/tmp/fresnel.gpkg",
+            "/tmp/fresnel_lines.gpkg", "/tmp/markers.gpkg"),
     )
     monkeypatch.setattr(p2p_compute, "_load_p2p_qgis_layers", lambda *args, **kwargs: None)
 
@@ -238,7 +239,9 @@ def test_run_p2p_analysis_leaves_supplied_clutter_grid_open(monkeypatch):
     monkeypatch.setattr(
         p2p_compute,
         "_write_p2p_output_layers",
-        lambda *args, **kwargs: ("/tmp/profile.gpkg", "/tmp/fresnel.gpkg", "/tmp/fresnel_lines.gpkg", "/tmp/markers.gpkg"),
+        lambda *args, **kwargs: (
+            "/tmp/profile.gpkg", "/tmp/fresnel.gpkg",
+            "/tmp/fresnel_lines.gpkg", "/tmp/markers.gpkg"),
     )
     monkeypatch.setattr(p2p_compute, "_load_p2p_qgis_layers", lambda *args, **kwargs: None)
 
@@ -307,7 +310,9 @@ class TestP2PITMLossCap:
         monkeypatch.setattr(
             p2p_compute,
             "_write_p2p_output_layers",
-            lambda *a, **kw: ("/tmp/profile.gpkg", "/tmp/fresnel.gpkg", "/tmp/fresnel_lines.gpkg", "/tmp/markers.gpkg"),
+            lambda *a, **kw: (
+                "/tmp/profile.gpkg", "/tmp/fresnel.gpkg",
+                "/tmp/fresnel_lines.gpkg", "/tmp/markers.gpkg"),
         )
         monkeypatch.setattr(p2p_compute, "_load_p2p_qgis_layers", lambda *a, **kw: None)
         monkeypatch.setattr(p2p_compute, "_write_p2p_reports", lambda *a, **kw: None)
@@ -336,7 +341,9 @@ class TestP2PITMLossCap:
         monkeypatch.setattr(
             p2p_compute,
             "_write_p2p_output_layers",
-            lambda *a, **kw: ("/tmp/profile.gpkg", "/tmp/fresnel.gpkg", "/tmp/fresnel_lines.gpkg", "/tmp/markers.gpkg"),
+            lambda *a, **kw: (
+                "/tmp/profile.gpkg", "/tmp/fresnel.gpkg",
+                "/tmp/fresnel_lines.gpkg", "/tmp/markers.gpkg"),
         )
         monkeypatch.setattr(p2p_compute, "_load_p2p_qgis_layers", lambda *a, **kw: None)
         monkeypatch.setattr(p2p_compute, "_write_p2p_reports", lambda *a, **kw: None)
@@ -500,7 +507,7 @@ class TestP2PITMLossCapConsistency:
                            los_blocked=False, fresnel_r_max=25.0)
         itm_lines = [m for m in fb.messages if "ITM Path Loss" in m]
         assert itm_lines, "no 'ITM Path Loss' line in feedback"
-        assert "{:.2f}".format(ITM_LOSS_UPPER_BOUND) in itm_lines[0]
+        assert f"{ITM_LOSS_UPPER_BOUND:.2f}" in itm_lines[0]
         assert "999" not in itm_lines[0]
 
     def test_chart_status_text_uses_capped_loss(self):
@@ -508,7 +515,7 @@ class TestP2PITMLossCapConsistency:
         result = SimpleNamespace(loss_db=999.0)
         text = build_chart_status_text(result, prx_dbm=-63.0, margin_db=27.0,
                                        itm_loss_db=ITM_LOSS_UPPER_BOUND)
-        assert "{:.1f}".format(ITM_LOSS_UPPER_BOUND) in text
+        assert f"{ITM_LOSS_UPPER_BOUND:.1f}" in text
         assert "999" not in text
 
     def test_chart_status_text_falls_back_without_itm_loss_db(self):

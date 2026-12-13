@@ -5,7 +5,7 @@ name=NoWires
 qgisMinimumVersion=4.0
 qgisMaximumVersion=4.99
 description=Radio propagation analysis and terrain tools with P2P, Batch P2P, Coverage Analysis, and Coverage Comparison
-version=3.0.1
+version=3.0.2
 author=Bortre Tenamo
 email=tedaks@gmail.com
 
@@ -14,6 +14,8 @@ about=NoWires is a QGIS plugin for radio propagation analysis powered by NTIA's 
 hasProcessingProvider=yes
 
 changelog=
+    Version 3.0.2
+    - Adopt an expanded Ruff rule set and apply mechanical lint fixes repo-wide (f-strings, import ordering, dict literals, contextlib.suppress, raise ... from, X | None hints). Zero behavior change.
     Version 3.0.1
     - Fix Coverage Analysis always running single-threaded on Windows (auto-detect Python interpreter)
     - Catch RuntimeError in _validate_downloaded_tile for corrupt DEM tiles

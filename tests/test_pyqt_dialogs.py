@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -13,8 +12,9 @@ with mocks, which segfaults against compiled QGIS extensions.
 
 import os
 import sys
-import pytest
 from unittest.mock import MagicMock, patch
+
+import pytest
 
 _HAS_REAL_QGIS = bool(os.environ.get("QGIS_PREFIX_PATH"))
 
@@ -44,12 +44,14 @@ def _restore_qgis_mocks():
             sys.modules[key] = saved
     if _SAVED_NOWIRES_PKG is not None:
         sys.modules["NoWires"] = _SAVED_NOWIRES_PKG
-    stale_keys = [k for k in list(sys.modules) if k.startswith("NoWires.") and k != "NoWires.__init__"]
+    stale_keys = [k for k in list(sys.modules)
+                  if k.startswith("NoWires.") and k != "NoWires.__init__"]
     for key in stale_keys:
         mod = sys.modules.get(key)
         if mod is not None and hasattr(mod, "__file__") and mod.__file__ is not None:
             try:
-                source = open(mod.__file__).read()
+                with open(mod.__file__) as f:
+                    source = f.read()
                 if "qgis" in source:
                     del sys.modules[key]
             except (OSError, UnicodeDecodeError):
@@ -86,9 +88,10 @@ class TestCoverageOpacityDialogConstruction:
 
     def test_dialog_is_non_modal_by_design(self):
         """CoverageOpacityDialog calls setModal(False) in __init__."""
-        from NoWires.radio_coverage.opacity import CoverageOpacityDialog
         # Verify the source code explicitly calls setModal(False)
         import inspect
+
+        from NoWires.radio_coverage.opacity import CoverageOpacityDialog
         source = inspect.getsource(CoverageOpacityDialog.__init__)
         assert "setModal(False)" in source
 
@@ -161,7 +164,10 @@ class TestFindLatestCoverageLayer:
             assert result is None
 
     def test_returns_layer_matching_prefix(self):
-        from NoWires.radio_coverage.opacity import find_latest_coverage_layer, COVERAGE_LAYER_PREFIX
+        from NoWires.radio_coverage.opacity import (
+            COVERAGE_LAYER_PREFIX,
+            find_latest_coverage_layer,
+        )
         matching = MagicMock()
         matching.name.return_value = COVERAGE_LAYER_PREFIX + "test)"
         non_matching = MagicMock()

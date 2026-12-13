@@ -17,11 +17,11 @@ import numpy as np
 from osgeo import gdal
 
 from NoWires.clutter.categories import (
-    LEGACY_CLUTTER_CATEGORIES,
     _LEGACY_CLUTTER_LOSS_ARRAY,
+    _WORLDCOVER_TO_ADVANCED_IDX,
     _WORLDCOVER_TO_LEGACY_IDX,
     ADVANCED_CLUTTER_CATEGORIES,
-    _WORLDCOVER_TO_ADVANCED_IDX,
+    LEGACY_CLUTTER_CATEGORIES,
     remap_simple_category,
 )
 
@@ -52,20 +52,19 @@ class LandCoverGrid:
     def from_raster(cls, path):
         ds = gdal.Open(path)
         if ds is None:
-            raise RuntimeError("Cannot open land-cover raster: {}".format(path))
+            raise RuntimeError(f"Cannot open land-cover raster: {path}")
         try:
             transform = ds.GetGeoTransform()
             band = ds.GetRasterBand(1)
             nodata = band.GetNoDataValue()
             data = band.ReadAsArray()
             if data is None:
-                raise RuntimeError("Failed to read land-cover raster: {}".format(path))
+                raise RuntimeError(f"Failed to read land-cover raster: {path}")
             data = np.asarray(data)
             n_rows, n_cols = data.shape
             if n_rows == 0 or n_cols == 0:
                 raise RuntimeError(
-                    "Land-cover raster has zero dimension ({} rows x {} cols)".format(
-                        n_rows, n_cols))
+                    f"Land-cover raster has zero dimension ({n_rows} rows x {n_cols} cols)")
             min_lon = transform[0]
             max_lon = min_lon + transform[1] * n_cols
             min_lat = transform[3] + transform[5] * n_rows

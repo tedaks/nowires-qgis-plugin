@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -20,22 +19,22 @@ Coverage Comparison Algorithm — Panel coverage runner.
 Standalone function to run compute_coverage for one panel of the comparison.
 """
 
-from NoWires.radio_coverage.compute import (
-    DEFAULT_MAX_PROFILE_PTS,
-    coverage_profile_step_m,
-)
-from NoWires.radio_coverage.engine import compute_coverage
+from qgis.core import QgsProcessingException
+
 from NoWires.clutter import (
     LandCoverGrid,
     clutter_source_label,
     compute_terminal_clutter_losses,
     ensure_clutter_grid_for_area,
 )
-from qgis.core import QgsProcessingException
-
-from NoWires.radio import validate_itm_input_ranges
-from NoWires.shared_params import warn_if_omni_preset_discards_directional
 from NoWires.comparison.params import collect_panel_params
+from NoWires.radio import validate_itm_input_ranges
+from NoWires.radio_coverage.compute import (
+    DEFAULT_MAX_PROFILE_PTS,
+    coverage_profile_step_m,
+)
+from NoWires.radio_coverage.engine import compute_coverage
+from NoWires.shared_params import warn_if_omni_preset_discards_directional
 
 __all__ = ["run_panel_coverage"]
 

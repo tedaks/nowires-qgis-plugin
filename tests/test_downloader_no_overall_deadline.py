@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -16,14 +15,13 @@ The overall deadline has been removed.
 import os
 from unittest.mock import MagicMock
 
-
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _PLUGIN_DIR = os.path.join(_HERE, os.pardir)
 
 
 def _read_source(filename):
     path = os.path.normpath(os.path.join(_PLUGIN_DIR, filename))
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         return f.read()
 
 
@@ -79,7 +77,7 @@ def test_dem_download_tiles_processes_all_tiles_for_large_request(
 
     monkeypatch.setattr(dd, "download_tile_with_retry", _fake_retry)
 
-    tile_names = ["tile_{:03d}".format(i) for i in range(50)]
+    tile_names = [f"tile_{i:03d}" for i in range(50)]
     paths = dd.download_tiles(tile_names, temp_dir=str(tmp_path))
 
     assert len(paths) == 50
@@ -102,7 +100,7 @@ def test_worldcover_download_tiles_processes_all_tiles_for_large_request(
 
     monkeypatch.setattr(wd, "download_tile_with_retry", _fake_retry)
 
-    tile_names = ["ESA_WorldCover_{:03d}".format(i) for i in range(50)]
+    tile_names = [f"ESA_WorldCover_{i:03d}" for i in range(50)]
     feedback = MagicMock()
     feedback.isCanceled.return_value = False
     paths = wd.download_worldcover_tiles(

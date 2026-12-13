@@ -1,12 +1,11 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Regression test: coverage report payload must echo engine-consumed inputs."""
 
 from NoWires.report.payloads import (
+    _build_coverage_input_dict,
     build_coverage_report_payload,
     build_empty_coverage_report_payload,
-    _build_coverage_input_dict,
 )
 
 

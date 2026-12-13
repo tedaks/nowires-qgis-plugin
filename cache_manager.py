@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """DEM and WorldCover tile cache management utilities."""
@@ -76,9 +75,8 @@ def clear_dem_cache(feedback=None):
             pass
     if feedback:
         feedback.pushInfo(
-            "NoWires: removed {} cached tile file(s), freed ~{:.1f} MB".format(
-                removed, freed_bytes / BYTES_PER_MEBIBYTE
-            )
+            f"NoWires: removed {removed} cached tile file(s), "
+            f"freed ~{freed_bytes / BYTES_PER_MEBIBYTE:.1f} MB"
         )
     return removed, freed_bytes
 
@@ -123,4 +121,4 @@ def format_cache_size(file_count, total_bytes):
     if file_count == 0:
         return "Cache is empty."
     mb = total_bytes / BYTES_PER_MEBIBYTE
-    return "Cache: {} file(s), ~{:.1f} MB.".format(file_count, mb)
+    return f"Cache: {file_count} file(s), ~{mb:.1f} MB."

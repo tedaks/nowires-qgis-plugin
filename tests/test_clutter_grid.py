@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Tests for clutter_grid.py — LandCoverGrid sampling, lifecycle, and vectorised lookups."""
@@ -6,10 +5,12 @@
 import numpy as np
 import pytest
 
+from NoWires.clutter.categories import (
+    ADVANCED_CLUTTER_CATEGORIES,
+    LEGACY_CLUTTER_CATEGORIES,
+    LEGACY_CLUTTER_LOSS_DB,
+)
 from NoWires.clutter.grid import LandCoverGrid
-from NoWires.clutter.categories import LEGACY_CLUTTER_CATEGORIES, LEGACY_CLUTTER_LOSS_DB
-from NoWires.clutter.categories import ADVANCED_CLUTTER_CATEGORIES
-
 
 _OPEN_RURAL = "open_rural"
 _VEGETATION = "vegetation"
@@ -23,14 +24,13 @@ def _make_grid(data=None, nodata=None):
             [10, 20, 30, 40, 50],
             [10, 20, 30, 40, 50],
         ], dtype=np.uint8)
-    grid = LandCoverGrid(
+    return LandCoverGrid(
         data=data,
         min_lat=-9.0, max_lat=9.0,
         min_lon=-9.0, max_lon=9.0,
         nodata=nodata,
         source="test",
     )
-    return grid
 
 
 class TestLandCoverGridInit:
@@ -211,8 +211,9 @@ class TestLandCoverGridLifecycle:
 class TestLandCoverGridFromRaster:
     def test_from_raster_creates_grid(self, tmp_path):
         try:
-            from osgeo import gdal
             from unittest.mock import MagicMock
+
+            from osgeo import gdal
             if isinstance(gdal, MagicMock):
                 pytest.skip("osgeo.gdal is mocked by conftest")
         except ImportError:
@@ -244,8 +245,9 @@ class TestLandCoverGridFromRaster:
 
     def test_from_raster_south_up_flip(self, tmp_path):
         try:
-            from osgeo import gdal
             from unittest.mock import MagicMock
+
+            from osgeo import gdal
             if isinstance(gdal, MagicMock):
                 pytest.skip("osgeo.gdal is mocked by conftest")
         except ImportError:

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Docker QGIS integration tests for algorithm modules."""
@@ -7,7 +6,6 @@ import os
 
 import numpy as np
 import pytest
-
 from qgis.core import QgsProcessingContext, QgsProcessingFeedback
 
 pytestmark = pytest.mark.qgis_integration
@@ -63,9 +61,10 @@ class TestRadioCoverageIntegration:
 
     def test_coverage_report_empty_grid(self, qgis_app):
         import numpy as np
-        from NoWires.radio_coverage.reporting import build_coverage_report_payload_for_grid
-        from NoWires.radio_coverage.coverage_grids import CoverageGrids
+
         from NoWires.radio_coverage.analysis_params import CoverageAnalysisParams
+        from NoWires.radio_coverage.coverage_grids import CoverageGrids
+        from NoWires.radio_coverage.reporting import build_coverage_report_payload_for_grid
         grid = np.full((5, 5), np.nan, dtype=np.float32)
         zeros = np.zeros((5, 5), dtype=np.float32)
         from unittest.mock import MagicMock
@@ -120,12 +119,13 @@ class TestThreeDIntegration:
     def test_highlight_nowires_layers(self, qgis_app, tmp_path):
         tif = str(tmp_path / "3d_test.tif")
         _create_dem(tif)
-        from qgis.core import QgsRasterLayer, QgsProject
+        from qgis.core import QgsProject, QgsRasterLayer
         layer = QgsRasterLayer(tif, "NoWires Coverage")
         QgsProject.instance().addMapLayer(layer)
         try:
-            from NoWires.three_d import highlight_nowires_layers
             from unittest.mock import MagicMock
+
+            from NoWires.three_d import highlight_nowires_layers
             mock_iface = MagicMock()
             mock_iface.mapCanvas.return_value = MagicMock()
             highlight_nowires_layers(mock_iface)
@@ -149,8 +149,9 @@ class TestP2PIntegration:
         assert params.f_mhz == 300.0
 
     def test_p2p_outputs_write_fresnel_zone(self, qgis_app, tmp_path):
-        from NoWires.p2p.outputs import write_fresnel_zone
         from osgeo import osr
+
+        from NoWires.p2p.outputs import write_fresnel_zone
         srs = osr.SpatialReference()
         srs.ImportFromEPSG(4326)
         poly_path = str(tmp_path / "fresnel_poly.gpkg")
@@ -190,8 +191,9 @@ class TestP2PIntegration:
 
 class TestProcessingUtilsIntegration:
     def test_queue_layer_loading(self, qgis_app, tmp_path):
-        from NoWires.processing_utils import queue_layer_for_loading
         from qgis.core import QgsVectorLayer
+
+        from NoWires.processing_utils import queue_layer_for_loading
         context = QgsProcessingContext()
         gpkg_path = str(tmp_path / "queue.gpkg")
         from osgeo import ogr, osr

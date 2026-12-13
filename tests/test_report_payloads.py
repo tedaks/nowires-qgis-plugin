@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -8,29 +7,29 @@ from unittest.mock import patch
 
 from reliability import summarize_reliability
 from report.payloads import (
+    _build_coverage_input_dict,
+    _build_coverage_reliability_results,
     build_coverage_report_payload,
     build_empty_coverage_report_payload,
     build_p2p_report_payload,
-    _build_coverage_input_dict,
-    _build_coverage_reliability_results,
 )
 
 
 def _p2p_defaults(**overrides):
-    defaults = dict(
-        tx_lat=14.0, tx_lon=121.0, rx_lat=14.1, rx_lon=121.1,
-        tx_h=30.0, rx_h=10.0, f_mhz=900.0,
-        polarization_name="Vertical", climate_name="Continental Subtropical",
-        k_factor=1.3333333333, dist_m=12000.0,
-        propagation_mode=1, propagation_mode_name="Line-of-Sight",
-        fspl_db=113.1, itm_loss_db=121.4,
-        tx_power=43.0, tx_gain=8.0, rx_gain=2.0,
-        cable_loss=2.0, eirp_dbm=49.0,
-        prx_dbm=-70.4, rx_sensitivity_dbm=-90.0,
-        margin_db=19.6, los_blocked=False,
-        fresnel_1_violated=False, fresnel_60_violated=False,
-        max_fresnel_radius_m=8.4,
-    )
+    defaults = {
+        "tx_lat": 14.0, "tx_lon": 121.0, "rx_lat": 14.1, "rx_lon": 121.1,
+        "tx_h": 30.0, "rx_h": 10.0, "f_mhz": 900.0,
+        "polarization_name": "Vertical", "climate_name": "Continental Subtropical",
+        "k_factor": 1.3333333333, "dist_m": 12000.0,
+        "propagation_mode": 1, "propagation_mode_name": "Line-of-Sight",
+        "fspl_db": 113.1, "itm_loss_db": 121.4,
+        "tx_power": 43.0, "tx_gain": 8.0, "rx_gain": 2.0,
+        "cable_loss": 2.0, "eirp_dbm": 49.0,
+        "prx_dbm": -70.4, "rx_sensitivity_dbm": -90.0,
+        "margin_db": 19.6, "los_blocked": False,
+        "fresnel_1_violated": False, "fresnel_60_violated": False,
+        "max_fresnel_radius_m": 8.4,
+    }
     defaults.update(overrides)
     return defaults
 
@@ -53,7 +52,8 @@ class TestBuildP2pReportPayload:
 
     def test_total_path_loss_db_defaults_to_itm_loss_db(self):
         p = build_p2p_report_payload(**_p2p_defaults(itm_loss_db=121.4))
-        assert "total_path_loss_db" not in _p2p_defaults() or _p2p_defaults().get("total_path_loss_db") is None
+        assert ("total_path_loss_db" not in _p2p_defaults()
+                or _p2p_defaults().get("total_path_loss_db") is None)
         assert p["results"]["total_path_loss_db"] == 121.4
 
     def test_total_path_loss_db_uses_provided_value(self):
@@ -145,22 +145,22 @@ class TestBuildP2pReportPayload:
         assert expected.issubset(p["results"].keys())
 
 
-import pytest  # noqa: E402
+import pytest
 
 
 class TestBuildCoverageInputDict:
     def _cov_input_kw(self, **overrides):
-        kw = dict(
-            tx_lat=14.123456789, tx_lon=121.987654321,
-            tx_h=30.0, rx_h=10.0, f_mhz=1800.0,
-            radius_km=5.0, grid_size=128,
-            polarization_name="Vertical", climate_name="Continental Subtropical",
-            time_pct=50.0, location_pct=50.0, situation_pct=50.0,
-            tx_power=43.0, tx_gain=8.0, rx_gain=2.0,
-            cable_loss=2.0, rx_sensitivity_dbm=-95.0,
-            clutter_model="Off", clutter_source="off",
-            tx_antenna_preset="omni",
-        )
+        kw = {
+            "tx_lat": 14.123456789, "tx_lon": 121.987654321,
+            "tx_h": 30.0, "rx_h": 10.0, "f_mhz": 1800.0,
+            "radius_km": 5.0, "grid_size": 128,
+            "polarization_name": "Vertical", "climate_name": "Continental Subtropical",
+            "time_pct": 50.0, "location_pct": 50.0, "situation_pct": 50.0,
+            "tx_power": 43.0, "tx_gain": 8.0, "rx_gain": 2.0,
+            "cable_loss": 2.0, "rx_sensitivity_dbm": -95.0,
+            "clutter_model": "Off", "clutter_source": "off",
+            "tx_antenna_preset": "omni",
+        }
         kw.update(overrides)
         return kw
 
@@ -229,19 +229,19 @@ class TestBuildCoverageReliabilityResults:
 
 class TestBuildCoverageReportPayload:
     def _cov_defaults(self, **overrides):
-        defaults = dict(
-            tx_lat=14.0, tx_lon=121.0, tx_h=30.0, rx_h=10.0,
-            f_mhz=1800.0, radius_km=5.0, grid_size=128,
-            polarization_name="Vertical", climate_name="Continental Subtropical",
-            time_pct=50.0, location_pct=50.0, situation_pct=50.0,
-            tx_power=43.0, tx_gain=8.0, rx_gain=2.0,
-            cable_loss=2.0, rx_sensitivity_dbm=-95.0,
-            valid_pixel_count=1000, pixel_count=4096,
-            min_prx_dbm=-121.0, max_prx_dbm=-62.0, mean_prx_dbm=-89.5,
-            pct_above_sensitivity=37.5, usable_cell_count=375,
-            min_distance_km=0.2, max_distance_km=4.7,
-            average_distance_km=2.6,
-        )
+        defaults = {
+            "tx_lat": 14.0, "tx_lon": 121.0, "tx_h": 30.0, "rx_h": 10.0,
+            "f_mhz": 1800.0, "radius_km": 5.0, "grid_size": 128,
+            "polarization_name": "Vertical", "climate_name": "Continental Subtropical",
+            "time_pct": 50.0, "location_pct": 50.0, "situation_pct": 50.0,
+            "tx_power": 43.0, "tx_gain": 8.0, "rx_gain": 2.0,
+            "cable_loss": 2.0, "rx_sensitivity_dbm": -95.0,
+            "valid_pixel_count": 1000, "pixel_count": 4096,
+            "min_prx_dbm": -121.0, "max_prx_dbm": -62.0, "mean_prx_dbm": -89.5,
+            "pct_above_sensitivity": 37.5, "usable_cell_count": 375,
+            "min_distance_km": 0.2, "max_distance_km": 4.7,
+            "average_distance_km": 2.6,
+        }
         defaults.update(overrides)
         return defaults
 
@@ -287,26 +287,26 @@ class TestBuildCoverageReportPayload:
 
 class TestBuildEmptyCoverageReportPayload:
     def _empty_defaults(self, **overrides):
-        defaults = dict(
-            tx_lat=14.0, tx_lon=121.0, tx_h=30.0, rx_h=10.0,
-            f_mhz=1800.0, radius_km=5.0, grid_size=128,
-            polarization_name="Vertical", climate_name="Continental Subtropical",
-            time_pct=50.0, location_pct=50.0, situation_pct=50.0,
-            tx_power=43.0, tx_gain=8.0, rx_gain=2.0,
-            cable_loss=2.0, rx_sensitivity_dbm=-95.0,
-            pixel_count=4096,
-        )
+        defaults = {
+            "tx_lat": 14.0, "tx_lon": 121.0, "tx_h": 30.0, "rx_h": 10.0,
+            "f_mhz": 1800.0, "radius_km": 5.0, "grid_size": 128,
+            "polarization_name": "Vertical", "climate_name": "Continental Subtropical",
+            "time_pct": 50.0, "location_pct": 50.0, "situation_pct": 50.0,
+            "tx_power": 43.0, "tx_gain": 8.0, "rx_gain": 2.0,
+            "cable_loss": 2.0, "rx_sensitivity_dbm": -95.0,
+            "pixel_count": 4096,
+        }
         defaults.update(overrides)
         return defaults
 
     def test_uses_margin_db_negative_999_for_reliability(self):
         with patch("report.payloads.summarize_reliability") as mock_rel:
-            mock_rel.return_value = dict(
-                availability_method="fallback_margin",
-                availability_estimate_pct=None,
-                fade_margin_class="Weak",
-                reliability_summary="Unreliable",
-            )
+            mock_rel.return_value = {
+                "availability_method": "fallback_margin",
+                "availability_estimate_pct": None,
+                "fade_margin_class": "Weak",
+                "reliability_summary": "Unreliable",
+            }
             build_empty_coverage_report_payload(**self._empty_defaults())
             mock_rel.assert_called_once()
             call_kwargs = mock_rel.call_args[1]

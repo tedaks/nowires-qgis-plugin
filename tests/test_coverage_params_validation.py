@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Validation tests for extract_coverage_params — input validation error paths.
@@ -7,13 +6,15 @@ Exercises validation branches in radio_coverage/params.py that are not reached b
 the happy-path qgis_integration tests.  Requires QGIS runtime for imports.
 """
 
-import pytest
 from unittest.mock import MagicMock
+
+import pytest
 
 pytestmark = pytest.mark.qgis_integration
 
-from NoWires.radio_coverage.params import extract_coverage_params, PARAM_CONSTANTS
 from qgis.core import QgsProcessingException
+
+from NoWires.radio_coverage.params import PARAM_CONSTANTS, extract_coverage_params
 
 
 class _MockAlg:

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -28,8 +27,8 @@ from qgis.core import (
 )
 
 from NoWires.comparison.params import DELTA_STYLE_DIVERGING, DELTA_STYLE_THRESHOLD
-from NoWires.raster_io import write_geotiff
 from NoWires.processing_utils import queue_layer_for_loading, register_destination_layer
+from NoWires.raster_io import write_geotiff
 
 __all__ = [
     "write_coverage_raster",
@@ -193,6 +192,7 @@ def write_comparison_html_report(path, panel_a_info, panel_b_info, delta_info):
 
 def compute_delta_summary(loss_grid_a, loss_grid_b, threshold_db):
     import numpy as np
+
     from NoWires.constants import COVERAGE_NODATA
 
     a_valid = np.isfinite(loss_grid_a) & (loss_grid_a != COVERAGE_NODATA)
@@ -202,7 +202,7 @@ def compute_delta_summary(loss_grid_a, loss_grid_b, threshold_db):
 
     if loss_grid_a.shape != loss_grid_b.shape:
         raise ValueError(
-            "Grid shapes do not match: {} vs {}".format(loss_grid_a.shape, loss_grid_b.shape))
+            f"Grid shapes do not match: {loss_grid_a.shape} vs {loss_grid_b.shape}")
 
     loss_delta_grid = loss_grid_a - loss_grid_b
     valid_mask = ~np.isnan(loss_grid_a) & ~np.isnan(loss_grid_b)
@@ -226,7 +226,7 @@ def compute_delta_summary(loss_grid_a, loss_grid_b, threshold_db):
         min_delta = max_delta = mean_delta = 0.0
         improved_pct = degraded_pct = unchanged_pct = 0.0
 
-    delta_info = {
+    return {
         "valid_count": valid_count, "total_count": total_count,
         "improved": improved, "degraded": degraded, "unchanged": unchanged,
         "improved_pixels": improved, "degraded_pixels": degraded,
@@ -237,7 +237,6 @@ def compute_delta_summary(loss_grid_a, loss_grid_b, threshold_db):
         "loss_delta_grid": loss_delta_grid, "valid_mask": valid_mask,
         "threshold_db": threshold_db, "style": DELTA_STYLE_DIVERGING,
     }
-    return delta_info
 
 
 def _load_one(context, path, name, styler, raster_layer_ids, feedback):
@@ -252,8 +251,7 @@ def _load_one(context, path, name, styler, raster_layer_ids, feedback):
         return pp
     layer = QgsRasterLayer(path, name)
     if not layer.isValid():
-        feedback.pushWarning("Could not load {} raster layer: {}".format(
-            name, layer.error().summary()))
+        feedback.pushWarning(f"Could not load {name} raster layer: {layer.error().summary()}")
         return None
     _on_load(layer)
     queue_layer_for_loading(context, layer, name)
@@ -261,7 +259,8 @@ def _load_one(context, path, name, styler, raster_layer_ids, feedback):
 
 
 def load_comparison_layers(context: object, output_a: str, output_b: str, output_delta: str,
-                           threshold_db: float, delta_style: str, feedback: object) -> tuple[list[str], list[object]]:
+                           threshold_db: float, delta_style: str, feedback: object
+                           ) -> tuple[list[str], list[object]]:
     """Register the three comparison rasters for load-on-completion.
 
     Returns ``(raster_layer_ids, post_processors)``. The id list is populated

@@ -5,31 +5,34 @@
 import logging
 import math
 import os
+
 import numpy as np
 from osgeo import osr
 from qgis.core import QgsProcessingException
 
+from NoWires.antenna import antenna_gain_adjustment_db
+from NoWires.clutter import compute_terminal_clutter_losses, ensure_clutter_grid_for_area
 from NoWires.constants import (
-    CLIMATE_NAMES, DEFAULT_PROFILE_STEP_M, FSPL_CONSTANT,
-    MHZ_TO_HZ, POLARIZATION_NAMES,
+    CLIMATE_NAMES,
+    DEFAULT_PROFILE_STEP_M,
+    FSPL_CONSTANT,
+    ITM_LOSS_UPPER_BOUND,
+    MHZ_TO_HZ,
+    POLARIZATION_NAMES,
 )
-from NoWires.constants import ITM_LOSS_UPPER_BOUND
-from NoWires.temp_manager import TempDirManager
 from NoWires.dem_downloader import ensure_dem_for_area
 from NoWires.elevation import ElevationGrid, bearing_deg, haversine_m
 from NoWires.fresnel import C_LIGHT, fresnel_profile_analysis
 from NoWires.geo_bounds import aoi_padding_deg, shortest_longitude_bounds
 from NoWires.p2p.analysis_params import P2PAnalysisParams
-from NoWires.radio import PROP_MODE_NAMES, build_pfl, itm_p2p_loss
-from NoWires.report.payloads import build_p2p_report_payload
-from NoWires.antenna import antenna_gain_adjustment_db
-from NoWires.clutter import (compute_terminal_clutter_losses,
-    ensure_clutter_grid_for_area)
+from NoWires.p2p.chart import show_profile_chart
+from NoWires.p2p.outputs_internal import _write_p2p_output_layers, _write_p2p_reports
 from NoWires.p2p.params import report_p2p_results
 from NoWires.processing_utils import queue_layer_for_loading, register_destination_layer
-from NoWires.p2p.chart import show_profile_chart
+from NoWires.radio import PROP_MODE_NAMES, build_pfl, itm_p2p_loss
+from NoWires.report.payloads import build_p2p_report_payload
+from NoWires.temp_manager import TempDirManager
 from NoWires.three_d import remember_nowires_3d_layers
-from NoWires.p2p.outputs_internal import _write_p2p_output_layers, _write_p2p_reports
 
 logger = logging.getLogger(__name__)
 __all__ = ["run_p2p_analysis"]
@@ -37,12 +40,12 @@ _MIN_P2P_DISTANCE_M = 1.0
 
 
 def _push_report_link(feedback, report_path):
-    uri = "file://{}".format(report_path)
-    label = "Open report: {}".format(os.path.basename(report_path))
+    uri = f"file://{report_path}"
+    label = f"Open report: {os.path.basename(report_path)}"
     try:
-        feedback.pushCommandInfo("{} ({})".format(label, uri))
+        feedback.pushCommandInfo(f"{label} ({uri})")
     except AttributeError:
-        feedback.pushInfo("Report: {}".format(uri))
+        feedback.pushInfo(f"Report: {uri}")
 
 
 def _interpolate_nan_elevations(elevations):
@@ -59,8 +62,10 @@ def _load_p2p_qgis_layers(context, profile_path, fresnel_poly_path,
         fresnel_lines_path, markers_path, show_chart, chart_kwargs, sink,
         feedback=None):
     from qgis.core import QgsVectorLayer
+
     from NoWires.p2p.symbology import (
-        apply_fresnel_polygon_symbology, apply_fresnel_lines_symbology,
+        apply_fresnel_lines_symbology,
+        apply_fresnel_polygon_symbology,
         apply_profile_line_symbology,
     )
     link_name = "P2P Link ({:.0f} MHz, {:.1f} km)".format(
@@ -99,12 +104,12 @@ def run_p2p_analysis(params: P2PAnalysisParams):
     dist_m = haversine_m(p.tx_lat, p.tx_lon, p.rx_lat, p.rx_lon)
     if dist_m < _MIN_P2P_DISTANCE_M:
         raise QgsProcessingException(
-            "TX and RX points are too close ({:.2f} m); "
-            "minimum path distance is {:.0f} m.".format(dist_m, _MIN_P2P_DISTANCE_M))
-    p.feedback.pushInfo("TX: ({:.5f}, {:.5f}), RX: ({:.5f}, {:.5f})".format(
-        p.tx_lat, p.tx_lon, p.rx_lat, p.rx_lon))
-    p.feedback.pushInfo("Path distance: {:.1f} m ({:.2f} km)".format(
-        dist_m, dist_m / 1000.0))
+            f"TX and RX points are too close ({dist_m:.2f} m); "
+            f"minimum path distance is {_MIN_P2P_DISTANCE_M:.0f} m.")
+    p.feedback.pushInfo(
+        f"TX: ({p.tx_lat:.5f}, {p.tx_lon:.5f}), "
+        f"RX: ({p.rx_lat:.5f}, {p.rx_lon:.5f})")
+    p.feedback.pushInfo(f"Path distance: {dist_m:.1f} m ({dist_m / 1000.0:.2f} km)")
     pad = aoi_padding_deg(dist_m)
     south = max(-90.0, min(p.tx_lat, p.rx_lat) - pad)
     north = min(90.0, max(p.tx_lat, p.rx_lat) + pad)
@@ -138,11 +143,11 @@ def run_p2p_analysis(params: P2PAnalysisParams):
         if nan_count > 0:
             if nan_count == len(elevations):
                 raise QgsProcessingException(
-                    "All {} elevation samples are NaN — "
-                    "DEM data is missing for this path.".format(nan_count))
+                    f"All {nan_count} elevation samples are NaN — "
+                    "DEM data is missing for this path.")
             p.feedback.pushInfo(
-                "Interpolating {} NaN elevation value(s) from nearest "
-                "valid samples (missing DEM data)".format(nan_count))
+                f"Interpolating {nan_count} NaN elevation value(s) from nearest "
+                "valid samples (missing DEM data)")
             logger.warning(
                 "Interpolating %d NaN elevation value(s) from nearest "
                 "valid samples (missing DEM data)", nan_count)
@@ -157,8 +162,8 @@ def run_p2p_analysis(params: P2PAnalysisParams):
             k_factor=p.k_factor)
         if result.failed or not math.isfinite(result.loss_db):
             raise QgsProcessingException(
-                "ITM prediction failed (loss_db={:.1f}, mode={}, "
-                "warnings={}).".format(result.loss_db, result.mode, result.warnings))
+                f"ITM prediction failed (loss_db={result.loss_db:.1f}, mode={result.mode}, "
+                f"warnings={result.warnings}).")
         if result.loss_db > ITM_LOSS_UPPER_BOUND:
             logger.debug("ITM loss %.1f dB exceeds cap (%.1f); capping",
                          result.loss_db, ITM_LOSS_UPPER_BOUND)
@@ -206,9 +211,10 @@ def run_p2p_analysis(params: P2PAnalysisParams):
             temp_dir = _project_or_temp_dir(tmp_mgr, p.context, p.feedback, "p2p_outputs")
         else:
             temp_dir = None
-        profile_path, fresnel_poly_path, fresnel_lines_path, markers_path = _write_p2p_output_layers(
-                srs, dict(profile_dest=p.profile_dest, fresnel_dest=p.fresnel_dest,
-                    markers_dest=p.markers_dest, temp_dir=temp_dir),
+        (profile_path, fresnel_poly_path, fresnel_lines_path,
+         markers_path) = _write_p2p_output_layers(
+                srs, {"profile_dest": p.profile_dest, "fresnel_dest": p.fresnel_dest,
+                    "markers_dest": p.markers_dest, "temp_dir": temp_dir},
                 p, dist_m, result, dist_arr, terrain_bulge, los_h, fresnel_r,
                 itm_loss_db=loss_db)
         report_payload = build_p2p_report_payload(
@@ -228,8 +234,10 @@ def run_p2p_analysis(params: P2PAnalysisParams):
             total_path_loss_db=total_path_loss_db,
             clutter_tx_db=cl.tx_loss_db, clutter_rx_db=cl.rx_loss_db,
             clutter_source=cl.source,
-            tx_antenna_preset=p.tx_antenna_config.preset if p.tx_antenna_config is not None else "omni",
-            rx_antenna_preset=p.rx_antenna_config.preset if p.rx_antenna_config is not None else "omni",
+            tx_antenna_preset=(p.tx_antenna_config.preset
+                               if p.tx_antenna_config is not None else "omni"),
+            rx_antenna_preset=(p.rx_antenna_config.preset
+                               if p.rx_antenna_config is not None else "omni"),
             antenna_gain_adjustment_db=ant_adj_total,
             tx_cch_m=cl.tx_cch_m, rx_cch_m=cl.rx_cch_m,
             clutter_method=cl.method, clutter_percentile=cl.percentile,
@@ -242,16 +250,17 @@ def run_p2p_analysis(params: P2PAnalysisParams):
             "P2P: {:.1f} km, {:.0f} MHz — margin {:.1f} dB, LOS {}. ".format(
                 dist_m / 1000.0, p.f_mhz, margin_db,
                 "clear" if not los_blocked else "blocked")
-            + "{:.1f} dB loss ({})".format(loss_db, report_payload.get("propagation_mode_name", "")))
+            + "{:.1f} dB loss ({})".format(
+                loss_db, report_payload.get("propagation_mode_name", "")))
         p._run_summary_report_path = p.report_html_path
         p.feedback.setProgress(90)
-        chart_kwargs = dict(distances=dist_arr, elevations=elev_arr,
-            terrain_bulge=terrain_bulge, los_h=los_h, fresnel_r=fresnel_r,
-            dist_m=dist_m, tx_h=p.tx_h, rx_h=p.rx_h, f_mhz=p.f_mhz,
-            result=result, k_factor=p.k_factor,
-            tx_power=p.tx_power, tx_gain=p.tx_gain, rx_gain=p.rx_gain,
-            cable_loss=p.cable_loss, rx_sens=p.rx_sens,
-            prx_dbm=prx_dbm, margin_db=margin_db, itm_loss_db=loss_db)
+        chart_kwargs = {"distances": dist_arr, "elevations": elev_arr,
+            "terrain_bulge": terrain_bulge, "los_h": los_h, "fresnel_r": fresnel_r,
+            "dist_m": dist_m, "tx_h": p.tx_h, "rx_h": p.rx_h, "f_mhz": p.f_mhz,
+            "result": result, "k_factor": p.k_factor,
+            "tx_power": p.tx_power, "tx_gain": p.tx_gain, "rx_gain": p.rx_gain,
+            "cable_loss": p.cable_loss, "rx_sens": p.rx_sens,
+            "prx_dbm": prx_dbm, "margin_db": margin_db, "itm_loss_db": loss_db}
         _load_p2p_qgis_layers(p.context, profile_path, fresnel_poly_path,
             fresnel_lines_path, markers_path, show_chart=False,
             chart_kwargs=chart_kwargs,

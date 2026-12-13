@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -13,8 +12,9 @@ from pathlib import Path
 _ROOT = Path(__file__).parent.parent
 
 import os
-import pytest
 from unittest.mock import MagicMock
+
+import pytest
 
 _HAS_REAL_QGIS = bool(os.environ.get("QGIS_PREFIX_PATH"))
 
@@ -124,7 +124,7 @@ class TestRasterIOContract:
 
 class TestBuildLegendEntries:
     def test_legend_entries_match_signal_levels(self):
-        from radio_coverage.palette import build_legend_entries, SIGNAL_LEVELS
+        from radio_coverage.palette import SIGNAL_LEVELS, build_legend_entries
         entries = build_legend_entries()
         assert entries == SIGNAL_LEVELS
 

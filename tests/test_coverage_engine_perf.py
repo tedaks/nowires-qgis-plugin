@@ -1,11 +1,9 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
 """Regression tests for coverage engine performance improvements."""
 
 import os
-
 
 PLUGIN_DIR = os.path.join(os.path.dirname(__file__), "..")
 ENGINE_SOURCE = os.path.join(PLUGIN_DIR, "radio_coverage/engine.py")
@@ -16,7 +14,7 @@ EXECUTOR_SOURCE = os.path.join(PLUGIN_DIR, "radio_coverage/_executor.py")
 def _engine_source():
     parts = []
     for path in (ENGINE_SOURCE, POOL_SOURCE, EXECUTOR_SOURCE):
-        with open(path, "r", encoding="utf-8") as handle:
+        with open(path, encoding="utf-8") as handle:
             parts.append(handle.read())
     return "\n".join(parts)
 

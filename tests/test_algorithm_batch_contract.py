@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -6,18 +5,18 @@
 
 import os
 
-
 PLUGIN_DIR = os.path.join(os.path.dirname(__file__), "..")
 BATCH_SOURCES = [
     os.path.join(PLUGIN_DIR, f)
-    for f in ("base_algorithm.py", "constants.py", "algorithm/batch.py", "batch/params.py", "batch/outputs.py", "batch/writer.py")
+    for f in ("base_algorithm.py", "constants.py", "algorithm/batch.py",
+              "batch/params.py", "batch/outputs.py", "batch/writer.py")
 ]
 
 
 def _batch_source():
     parts = []
     for path in BATCH_SOURCES:
-        with open(path, "r", encoding="utf-8") as handle:
+        with open(path, encoding="utf-8") as handle:
             parts.append(handle.read())
     return "\n".join(parts)
 

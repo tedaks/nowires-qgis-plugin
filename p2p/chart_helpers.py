@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -36,17 +35,15 @@ def _nan_safe_fmt(value, fmt_str):
 def add_obstruction_annotations(ax, d_km, terrain_bulge, los_h, fresnel_r):
     from NoWires.p2p.chart_format import build_obstruction_data
     annotations = []
-    for idx, ob_x, ob_y, _los, _fr, deficit in build_obstruction_data(
+    for _idx, ob_x, ob_y, _los, _fr, deficit in build_obstruction_data(
         d_km, terrain_bulge, los_h, fresnel_r
     ):
         ann = ax.annotate(
-            "OBSTRUCTION\nDist: {:.1f} km\nHeight: {:.1f} m\nDeficit: {:.1f} m".format(
-                ob_x, ob_y, deficit
-            ),
+            f"OBSTRUCTION\nDist: {ob_x:.1f} km\nHeight: {ob_y:.1f} m\nDeficit: {deficit:.1f} m",
             xy=(ob_x, ob_y), xytext=(0, 20),
-            arrowprops=dict(arrowstyle="->", color="red", lw=1.2),
+            arrowprops={"arrowstyle": "->", "color": "red", "lw": 1.2},
             textcoords="offset points", fontsize=7, color="red",
-            bbox=dict(boxstyle="round,pad=0.3", facecolor="yellow", alpha=0.7),
+            bbox={"boxstyle": "round,pad=0.3", "facecolor": "yellow", "alpha": 0.7},
             ha="center",
         )
         annotations.append(ann)
@@ -55,7 +52,7 @@ def add_obstruction_annotations(ax, d_km, terrain_bulge, los_h, fresnel_r):
 
 def setup_tooltip(ax, fig, d_km, distances, terrain_bulge, los_h, fresnel_r):
     tooltip = ax.text(0, 0, "", fontsize=8, visible=False,
-                      bbox=dict(boxstyle="round,pad=0.3", facecolor="lightblue", alpha=0.8))
+                      bbox={"boxstyle": "round,pad=0.3", "facecolor": "lightblue", "alpha": 0.8})
     vline = ax.axvline(x=0, color="gray", linewidth=0.8, visible=False)
 
     def on_motion(event):
@@ -75,9 +72,8 @@ def setup_tooltip(ax, fig, d_km, distances, terrain_bulge, los_h, fresnel_r):
         fresnel_val = fresnel_r[idx]
         clear_val = los_val - fresnel_val - elev_val
         tooltip.set_text(
-            "Dist: {:.1f} km\nTerrain: {:.1f} m\nLOS: {:.1f} m\n"
-            "Fresnel R: {:.1f} m\nClearance: {:.1f} m".format(
-                dist_val / 1000, elev_val, los_val, fresnel_val, clear_val))
+            f"Dist: {dist_val / 1000:.1f} km\nTerrain: {elev_val:.1f} m\nLOS: {los_val:.1f} m\n"
+            f"Fresnel R: {fresnel_val:.1f} m\nClearance: {clear_val:.1f} m")
         tooltip.set_visible(True)
         vline.set_visible(True)
         vline.set_xdata([event.xdata, event.xdata])
@@ -87,15 +83,14 @@ def setup_tooltip(ax, fig, d_km, distances, terrain_bulge, los_h, fresnel_r):
         tooltip.set_position((tooltip_x, max(elev_val, los_val) + 3))
         fig.canvas.draw_idle()
 
-    cid = fig.canvas.mpl_connect("motion_notify_event", on_motion)
-    return cid
+    return fig.canvas.mpl_connect("motion_notify_event", on_motion)
 
 
 def make_save_png(fig, f_mhz, dist_m, dock):
     from qgis.PyQt.QtWidgets import QFileDialog, QMessageBox
     def save_png():
         try:
-            default_name = "p2p_profile_{:.0f}MHz_{:.1f}km.png".format(f_mhz, dist_m / 1000)
+            default_name = f"p2p_profile_{f_mhz:.0f}MHz_{dist_m / 1000:.1f}km.png"
             path, _ = QFileDialog.getSaveFileName(
                 dock, "Save PNG", default_name, "PNG Files (*.png)")
             if path:
@@ -114,7 +109,7 @@ def make_export_csv(distances, terrain_bulge, los_h, fresnel_r, f_mhz, dist_m, d
     clearances = los_h - fresnel_r - terrain_bulge
     def export_csv():
         try:
-            default_name = "p2p_profile_{:.0f}MHz_{:.1f}km.csv".format(f_mhz, dist_m / 1000)
+            default_name = f"p2p_profile_{f_mhz:.0f}MHz_{dist_m / 1000:.1f}km.csv"
             path, _ = QFileDialog.getSaveFileName(
                 dock, "Export CSV", default_name, "CSV Files (*.csv)")
             if path:

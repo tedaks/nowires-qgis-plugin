@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -22,18 +21,18 @@ Extracted from algorithm_coverage.py for modularity.
 
 import numpy as np
 
+from NoWires.antenna import ANTENNA_PRESET_OPTIONS
 from NoWires.clutter import CLUTTER_MODEL_OPTIONS
 from NoWires.clutter.context import ClutterModel
-from NoWires.antenna import ANTENNA_PRESET_OPTIONS
 from NoWires.constants import CLIMATE_NAMES, POLARIZATION_NAMES
+from NoWires.radio_coverage.analysis_params import CoverageAnalysisParams
+from NoWires.radio_coverage.coverage_grids import CoverageGrids
 from NoWires.radio_coverage.summary import summarize_coverage_grid
+from NoWires.raster_io import write_geotiff
 from NoWires.report.payloads import (
     build_coverage_report_payload,
     build_empty_coverage_report_payload,
 )
-from NoWires.raster_io import write_geotiff
-from NoWires.radio_coverage.coverage_grids import CoverageGrids
-from NoWires.radio_coverage.analysis_params import CoverageAnalysisParams
 
 
 def _clutter_model_label(enabled, model: ClutterModel = "simple", clutter_source: str = ""):
@@ -60,14 +59,16 @@ def build_coverage_report_payload_for_grid(
             tx_lat=params.tx_lat, tx_lon=params.tx_lon, tx_h=params.tx_h,
             rx_h=params.rx_h, f_mhz=params.f_mhz, radius_km=params.radius_km,
             grid_size=params.grid_size,
-            polarization_name=POLARIZATION_NAMES.get(params.polarization, str(params.polarization)),
+            polarization_name=POLARIZATION_NAMES.get(
+                params.polarization, str(params.polarization)),
             climate_name=CLIMATE_NAMES.get(params.climate, str(params.climate)),
             time_pct=params.time_pct, location_pct=params.location_pct,
             situation_pct=params.situation_pct, tx_power=params.tx_power,
             tx_gain=params.tx_gain, rx_gain=params.rx_gain,
             cable_loss=params.cable_loss,
             rx_sensitivity_dbm=params.rx_sens, pixel_count=int(raster_grid.size),
-            clutter_model=_clutter_model_label(params.clutter_enabled, params.clutter_model, clutter_source),
+            clutter_model=_clutter_model_label(
+                params.clutter_enabled, params.clutter_model, clutter_source),
             clutter_source=clutter_source,
             tx_antenna_preset=ANTENNA_PRESET_OPTIONS[params.antenna_preset],
             clutter_tx_db=tx_clutter_for_report.tx_loss_db,
@@ -119,7 +120,8 @@ def build_coverage_report_payload_for_grid(
         min_distance_km=summary["min_distance_km"],
         max_distance_km=summary["max_distance_km"],
         average_distance_km=summary["average_distance_km"],
-        clutter_model=_clutter_model_label(params.clutter_enabled, params.clutter_model, clutter_source),
+        clutter_model=_clutter_model_label(
+            params.clutter_enabled, params.clutter_model, clutter_source),
         clutter_source=clutter_source,
         tx_antenna_preset=ANTENNA_PRESET_OPTIONS[params.antenna_preset],
         itm_loss_db=itm_loss_db,
@@ -144,7 +146,7 @@ def report_coverage_results(feedback, report_payload, raster_grid, valid, rx_sen
     feedback.pushInfo("COVERAGE RESULTS")
     feedback.pushInfo("=" * 40)
     feedback.pushInfo(
-        "Valid pixels: {} / {}".format(int(valid.sum()), raster_grid.size)
+        f"Valid pixels: {int(valid.sum())} / {raster_grid.size}"
     )
     if not valid.any():
         feedback.pushInfo("No valid coverage cells were computed.")
@@ -155,16 +157,16 @@ def report_coverage_results(feedback, report_payload, raster_grid, valid, rx_sen
         mean_prx = results.get("mean_prx_dbm", float("nan"))
         pct_above = results.get("pct_above_sensitivity", 0.0)
         feedback.pushInfo(
-            "Min Prx: {:.1f} dBm".format(min_prx)
+            f"Min Prx: {min_prx:.1f} dBm"
         )
         feedback.pushInfo(
-            "Max Prx: {:.1f} dBm".format(max_prx)
+            f"Max Prx: {max_prx:.1f} dBm"
         )
         feedback.pushInfo(
-            "Mean Prx: {:.1f} dBm".format(mean_prx)
+            f"Mean Prx: {mean_prx:.1f} dBm"
         )
         feedback.pushInfo(
-            "Above sensitivity ({:.0f} dBm): {:.1f}%".format(rx_sens, pct_above)
+            f"Above sensitivity ({rx_sens:.0f} dBm): {pct_above:.1f}%"
         )
         if summary is not None:
             feedback.pushInfo(

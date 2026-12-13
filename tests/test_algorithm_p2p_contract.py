@@ -1,11 +1,9 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
 """Regression tests for point-to-point algorithm parameter wiring."""
 
 import os
-
 
 PLUGIN_DIR = os.path.join(os.path.dirname(__file__), "..")
 P2P_SOURCES = [
@@ -29,7 +27,7 @@ P2P_SOURCES = [
 def _p2p_source():
     parts = []
     for path in P2P_SOURCES:
-        with open(path, "r", encoding="utf-8") as handle:
+        with open(path, encoding="utf-8") as handle:
             parts.append(handle.read())
     return "\n".join(parts)
 
@@ -264,6 +262,7 @@ def test_p2p_pipeline_validates_minimum_distance():
 
 def test_p2p_pipeline_reports_nan_interpolation_to_feedback():
     source = _p2p_source()
-    nan_info_idx = source.index("Interpolating {} NaN elevation")
+    nan_info_idx = source.index("Interpolating {nan_count} NaN elevation")
     feedback_push_idx = source.index("p.feedback.pushInfo")
-    assert feedback_push_idx < nan_info_idx or "p.feedback.pushInfo" in source[nan_info_idx:nan_info_idx + 200]
+    assert (feedback_push_idx < nan_info_idx
+            or "p.feedback.pushInfo" in source[nan_info_idx:nan_info_idx + 200])

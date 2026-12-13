@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -26,6 +25,9 @@ from qgis.core import (
     QgsProcessingParameterNumber,
     QgsProcessingParameterPoint,
 )
+
+from NoWires.antenna import ANTENNA_PRESET_OPTIONS
+from NoWires.constants import CLIMATE_OPTIONS
 from NoWires.defaults import (
     DEFAULT_ANTENNA_AZIMUTH,
     DEFAULT_FREQ_MHZ,
@@ -37,14 +39,16 @@ from NoWires.defaults import (
     DEFAULT_TX_HEIGHT_M,
 )
 from NoWires.radio import (
-    ITM_MIN_FREQUENCY_MHZ,
     ITM_MAX_FREQUENCY_MHZ,
-    ITM_MIN_TERMINAL_HEIGHT_M,
     ITM_MAX_TERMINAL_HEIGHT_M,
+    ITM_MIN_FREQUENCY_MHZ,
+    ITM_MIN_TERMINAL_HEIGHT_M,
 )
-from NoWires.antenna import ANTENNA_PRESET_OPTIONS
-from NoWires.constants import CLIMATE_OPTIONS
-from NoWires.shared_params import add_link_budget_params, add_clutter_params, add_advanced_itm_params
+from NoWires.shared_params import (
+    add_advanced_itm_params,
+    add_clutter_params,
+    add_link_budget_params,
+)
 
 __all__ = [
     "MODE", "TX_POINT", "RX_LAYER", "RX_POINT", "TX_LAYER",

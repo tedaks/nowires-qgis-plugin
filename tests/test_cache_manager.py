@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Tests for cache_manager.py."""
@@ -36,8 +35,8 @@ def temp_cache_dir():
     # Monkey-patch dem_downloader.get_temp_dir — cache_manager imports this
     # via `from NoWires.dem_downloader import get_temp_dir`, creating a local binding.
     # Both the source module and cache_manager's reference must be patched.
-    import dem_downloader as ddl
     import cache_manager as cm
+    import dem_downloader as ddl
     original_ddl = ddl.get_temp_dir
     original_cm = cm.get_temp_dir
     ddl.get_temp_dir = lambda create=True: tmp
@@ -68,8 +67,8 @@ class TestClearDemCache:
 
     def test_non_existent_directory(self):
         """Gracefully handles missing temp directory."""
-        import dem_downloader as ddl
         import cache_manager as cm
+        import dem_downloader as ddl
         original_ddl = ddl.get_temp_dir
         original_cm = cm.get_temp_dir
         try:
@@ -210,8 +209,8 @@ class TestGetCacheSizeOserrors:
             with open(fake_entry, "w") as f:
                 f.write("data")
 
-            import NoWires.dem_downloader as ddl_mod
             import NoWires.cache_manager as cm_mod
+            import NoWires.dem_downloader as ddl_mod
             orig_ddl = ddl_mod.get_temp_dir
             orig_cm = cm_mod.get_temp_dir
             ddl_mod.get_temp_dir = lambda create=True: tmp
@@ -235,12 +234,11 @@ class TestGetCacheSizeOserrors:
         with mock.patch(
             "NoWires.dem_downloader.get_temp_dir",
             return_value="/nonexistent/path/for/test",
+        ), mock.patch(
+            "NoWires.cache_manager.get_temp_dir",
+            return_value="/nonexistent/path/for/test",
         ):
-            with mock.patch(
-                "NoWires.cache_manager.get_temp_dir",
-                return_value="/nonexistent/path/for/test",
-            ):
-                count, total = get_cache_size()
+            count, total = get_cache_size()
         assert count == 0
         assert total == 0
 
@@ -300,12 +298,11 @@ class TestClearDemCacheEdgeCases:
             with mock.patch(
                 "NoWires.cache_manager._iter_cache_entries",
                 return_value=iter([good_file, bad_file]),
+            ), mock.patch(
+                "NoWires.cache_manager._entry_size",
+                side_effect=[good_size, OSError("permission denied")],
             ):
-                with mock.patch(
-                    "NoWires.cache_manager._entry_size",
-                    side_effect=[good_size, OSError("permission denied")],
-                ):
-                    removed, freed = clear_dem_cache()
+                removed, freed = clear_dem_cache()
 
             assert removed == 1
             assert freed >= good_size

@@ -2,13 +2,17 @@
 # SPDX-License-Identifier: MIT
 """Export QGIS project + style for portable reuse of repeater coverage layer."""
 import os
-import sys
 import shutil
+import sys
 import zipfile
 
 from qgis.core import (
-    QgsApplication, QgsProject, QgsRasterLayer, QgsMapLayer,
+    QgsApplication,
+    QgsMapLayer,
+    QgsProject,
+    QgsRasterLayer,
 )
+
 from NoWires.radio_coverage.palette import apply_coverage_style
 
 TIF = "/output/7800h_repeater_90-50-50_1024.tif"
@@ -69,7 +73,8 @@ print(f"  Style:    {qml_path}")
 for f in sorted(os.listdir(OUT_DIR)):
     sz = os.path.getsize(os.path.join(OUT_DIR, f))
     print(f"    {f:<45s} {sz:>8d} bytes")
-print(f"\n  Total: {sum(os.path.getsize(os.path.join(OUT_DIR,f)) for f in os.listdir(OUT_DIR))} bytes")
+total_bytes = sum(os.path.getsize(os.path.join(OUT_DIR, f)) for f in os.listdir(OUT_DIR))
+print(f"\n  Total: {total_bytes} bytes")
 
 app.exitQgis()
 sys.exit(0)

@@ -6,28 +6,29 @@ from __future__ import annotations
 
 import logging
 
-from NoWires.worldcover_downloader import ensure_worldcover_for_area
+from NoWires.clutter.advanced import (  # noqa: F401
+    ClutterComponents,
+    compute_advanced_loss,
+    compute_path_clutter_loss,
+    compute_terminal_clutter_loss,
+    compute_terminal_clutter_losses,
+)
 from NoWires.clutter.categories import (  # noqa: F401
-    LEGACY_CLUTTER_CATEGORIES,
-    LEGACY_CLUTTER_LOSS_DB,
-    _WORLDCOVER_TO_LEGACY_IDX,
     _LEGACY_CAT_IDX,
     _LEGACY_CLUTTER_LOSS_ARRAY,
+    _WORLDCOVER_TO_LEGACY_IDX,
+    LEGACY_CLUTTER_CATEGORIES,
+    LEGACY_CLUTTER_LOSS_DB,
     legacy_to_advanced_override,
     remap_simple_category,
 )
 from NoWires.clutter.context import TerminalClutterLosses  # noqa: F401
-from NoWires.clutter.advanced import (  # noqa: F401
-    compute_terminal_clutter_loss,
-    compute_terminal_clutter_losses,
-    compute_path_clutter_loss, ClutterComponents,
-    compute_advanced_loss,
-)
+from NoWires.clutter.grid import LandCoverGrid
+from NoWires.clutter.p833 import clutter_loss_p833, clutter_loss_p833_vec  # noqa: F401
 from NoWires.clutter.resolve import (  # noqa: F401
     resolve_category_advanced,
 )
-from NoWires.clutter.grid import LandCoverGrid  # noqa: F401
-from NoWires.clutter.p833 import clutter_loss_p833, clutter_loss_p833_vec  # noqa: F401
+from NoWires.worldcover_downloader import ensure_worldcover_for_area
 
 logger = logging.getLogger(__name__)
 

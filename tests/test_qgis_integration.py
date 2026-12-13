@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -13,10 +12,12 @@ or:
 Alternatively, select them by marker:
     pytest -m qgis_integration -v
 """
+import contextlib
 import os
 import tempfile
-import pytest
+
 import numpy as np
+import pytest
 
 # Gate: skip entire module if QGIS is not available
 try:
@@ -46,8 +47,9 @@ def feedback():
 
 class TestProviderRegistryIntegration:
     def test_provider_registers_in_processing_registry(self, qgis_app):
-        from NoWires.provider import NoWiresProvider
         from qgis.core import QgsApplication
+
+        from NoWires.provider import NoWiresProvider
         registry = QgsApplication.processingRegistry()
         provider = NoWiresProvider()
         registry.addProvider(provider)
@@ -61,8 +63,9 @@ class TestProviderRegistryIntegration:
         registry.removeProvider(provider)
 
     def test_all_algorithms_are_executable(self, qgis_app):
-        from NoWires.provider import NoWiresProvider
         from qgis.core import QgsApplication
+
+        from NoWires.provider import NoWiresProvider
         registry = QgsApplication.processingRegistry()
         provider = NoWiresProvider()
         registry.addProvider(provider)
@@ -77,8 +80,9 @@ class TestProviderRegistryIntegration:
 class TestCoverageStyleIntegration:
     def test_apply_coverage_style_on_real_raster_layer(self, qgis_app):
         """Verify apply_coverage_style works on a real QgsRasterLayer."""
-        from radio_coverage.palette import apply_coverage_style
         from osgeo import gdal, osr
+
+        from radio_coverage.palette import apply_coverage_style
         with tempfile.NamedTemporaryFile(suffix=".tif", delete=False) as f:
             tmp = f.name
         driver = gdal.GetDriverByName("GTiff")
@@ -99,10 +103,9 @@ class TestCoverageStyleIntegration:
         assert layer.renderer() is not None
 
         del layer  # release Windows file lock before unlinking
-        try:
+        # QGIS may still hold the handle; temp file will be cleaned by OS
+        with contextlib.suppress(PermissionError):
             os.unlink(tmp)
-        except PermissionError:
-            pass  # QGIS may still hold the handle; temp file will be cleaned by OS
 
 
 class TestWriteGeotiffIntegration:

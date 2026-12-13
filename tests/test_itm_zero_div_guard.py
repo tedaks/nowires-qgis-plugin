@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -6,7 +5,6 @@
 
 import cmath
 import math
-
 
 from itm.propagation import knife_edge_diffraction, longley_rice
 
@@ -118,19 +116,19 @@ def _build_longley_rice_params_for_n8():
 
     from itm._constants import MODE__P2P
 
-    return dict(
-        theta_hzn=theta_hzn,
-        f__mhz=f,
-        Z_g=Z_g,
-        d_hzn__meter=d_hzn,
-        h_e__meter=h_e,
-        gamma_e=gamma_e,
-        N_s=N_s,
-        delta_h__meter=delta_h__meter,
-        h__meter=(target_h, target_h),
-        d__meter=d__meter,
-        mode=MODE__P2P,
-    )
+    return {
+        "theta_hzn": theta_hzn,
+        "f__mhz": f,
+        "Z_g": Z_g,
+        "d_hzn__meter": d_hzn,
+        "h_e__meter": h_e,
+        "gamma_e": gamma_e,
+        "N_s": N_s,
+        "delta_h__meter": delta_h__meter,
+        "h__meter": (target_h, target_h),
+        "d__meter": d__meter,
+        "mode": MODE__P2P,
+    }
 
 
 def test_longley_rice_dsml_eq_d0_no_zero_div():

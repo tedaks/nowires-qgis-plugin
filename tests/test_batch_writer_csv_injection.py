@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -47,10 +46,10 @@ def test_status_starting_with_formula_char_is_sanitized(tmp_path, payload, expec
     status_idx = rows[0].index("status")
     cell = rows[1][status_idx]
     assert cell.startswith("'"), (
-        "status cell {!r} not escaped for formula char".format(cell)
+        f"status cell {cell!r} not escaped for formula char"
     )
     assert cell == expected_prefix, (
-        "expected {!r}, got {!r}".format(expected_prefix, cell)
+        f"expected {expected_prefix!r}, got {cell!r}"
     )
 
 

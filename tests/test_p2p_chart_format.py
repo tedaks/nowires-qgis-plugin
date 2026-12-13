@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -9,7 +8,7 @@ import types
 import numpy as np
 import pytest
 
-from p2p.chart_format import build_obstruction_data, build_chart_status_text
+from p2p.chart_format import build_chart_status_text, build_obstruction_data
 
 
 class TestBuildObstructionDataNoObstructions:

@@ -1,11 +1,10 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
 """Tests for _coverage_executor sequential mode and chunk sizing."""
 
 
-from radio_coverage.pool import _dynamic_chunk_size, _MIN_CHUNK_SIZE, _MAX_CHUNK_SIZE
+from radio_coverage.pool import _MAX_CHUNK_SIZE, _MIN_CHUNK_SIZE, _dynamic_chunk_size
 
 
 class TestDynamicChunkSize:

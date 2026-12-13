@@ -1,13 +1,13 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Integration tests for base_algorithm.py postProcess."""
 
 import os
+
 import pytest
 
 try:
-    from qgis.core import QgsProject, QgsProcessingContext, QgsProcessingFeedback, Qgis
+    from qgis.core import Qgis, QgsProcessingContext, QgsProcessingFeedback, QgsProject
     _HAS_QGIS = bool(os.environ.get("QGIS_PREFIX_PATH"))
 except ImportError:
     _HAS_QGIS = False
@@ -38,7 +38,9 @@ class TestNoWiresAlgorithmFlags:
 class TestPostProcessAlgorithm:
     def test_postprocess_writes_project_entries(self, qgis_app):
         from NoWires.base_algorithm import (
-            NoWiresAlgorithm, ENTRY_KEY_LAST_DEM, ENTRY_KEY_LAST_COVERAGE,
+            ENTRY_KEY_LAST_COVERAGE,
+            ENTRY_KEY_LAST_DEM,
+            NoWiresAlgorithm,
         )
         alg = NoWiresAlgorithm()
         alg._dem_layer_id = "test_dem_id_123"

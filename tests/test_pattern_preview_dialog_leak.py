@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -11,7 +10,6 @@ in unload().
 
 import ast
 import os
-
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _PLUGIN_DIR = os.path.join(_HERE, os.pardir)
@@ -60,7 +58,8 @@ def test_pattern_preview_dialog_closed_in_unload():
     for node in ast.walk(plugin_cls):
         if isinstance(node, ast.FunctionDef) and node.name == "unload":
             body_src = ast.unparse(node) if hasattr(ast, 'unparse') else ""
-            if "_pattern_preview_dialog" in body_src or "_pattern_preview_dialog" in ast.dump(node):
+            if ("_pattern_preview_dialog" in body_src
+                    or "_pattern_preview_dialog" in ast.dump(node)):
                 found_close_in_unload = True
     assert found_close_in_unload, (
         "unload() must close _pattern_preview_dialog"

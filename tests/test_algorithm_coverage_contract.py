@@ -1,11 +1,9 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
 """Regression tests for coverage algorithm naming and wiring."""
 
 import os
-
 
 PLUGIN_DIR = os.path.join(os.path.dirname(__file__), "..")
 COVERAGE_SOURCES = [
@@ -27,7 +25,7 @@ COVERAGE_SOURCES = [
 def _coverage_source():
     parts = []
     for path in COVERAGE_SOURCES:
-        with open(path, "r", encoding="utf-8") as handle:
+        with open(path, encoding="utf-8") as handle:
             parts.append(handle.read())
     return "\n".join(parts)
 
@@ -176,9 +174,12 @@ def test_coverage_algorithm_exposes_report_outputs():
 
 def test_coverage_algorithm_returns_report_outputs():
     source = _coverage_source()
-    assert ("self.OUTPUT_REPORT_CSV: report_csv_path" in source or "algorithm.OUTPUT_REPORT_CSV: report_csv_path" in source)
-    assert ("self.OUTPUT_REPORT_JSON: report_json_path" in source or "algorithm.OUTPUT_REPORT_JSON: report_json_path" in source)
-    assert ("self.OUTPUT_REPORT_HTML: report_html_path" in source or "algorithm.OUTPUT_REPORT_HTML: report_html_path" in source)
+    assert ("self.OUTPUT_REPORT_CSV: report_csv_path" in source
+            or "algorithm.OUTPUT_REPORT_CSV: report_csv_path" in source)
+    assert ("self.OUTPUT_REPORT_JSON: report_json_path" in source
+            or "algorithm.OUTPUT_REPORT_JSON: report_json_path" in source)
+    assert ("self.OUTPUT_REPORT_HTML: report_html_path" in source
+            or "algorithm.OUTPUT_REPORT_HTML: report_html_path" in source)
 
 
 def test_coverage_algorithm_reports_reliability_fields():

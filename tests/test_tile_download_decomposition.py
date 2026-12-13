@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: MIT
 """Unit tests for the four helpers extracted from download_tile_with_retry."""
 
-import urllib.error
 import hashlib
+import urllib.error
 
 import tile_download_base as tdb
 

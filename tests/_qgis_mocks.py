@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -142,8 +141,8 @@ class _ParamNumber:
         self._description = a[1] if len(a) > 1 else ""
         self.type = _ParamNumberType
         self.defaultValue = kw.get("defaultValue", 0)
-        self.minValue = kw.get("minValue", None)
-        self.maxValue = kw.get("maxValue", None)
+        self.minValue = kw.get("minValue")
+        self.maxValue = kw.get("maxValue")
         self.flags = MagicMock(return_value=0)
         self.setFlags = MagicMock()
 

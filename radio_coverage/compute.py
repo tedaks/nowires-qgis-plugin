@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -25,8 +24,8 @@ bundled pure-Python itm package for reliability and maintainability.
 import logging
 import math
 
-from NoWires.radio import build_pfl, itm_p2p_loss
 from NoWires.constants import ITM_LOSS_UPPER_BOUND
+from NoWires.radio import build_pfl, itm_p2p_loss
 
 logger = logging.getLogger(__name__)
 

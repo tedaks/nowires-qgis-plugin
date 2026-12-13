@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Golden-file regression tests for report_export.
@@ -61,9 +60,7 @@ def test_csv_golden_format(tmp_path):
         "safety,html_xss,<script>alert(1)</script>\n"
         "meta,scalar_meta,top-level non-dict goes to the 'meta' section\n"
     )
-    assert text == expected, "CSV drift:\n--- got ---\n{}\n--- want ---\n{}".format(
-        text, expected
-    )
+    assert text == expected, f"CSV drift:\n--- got ---\n{text}\n--- want ---\n{expected}"
 
 
 def test_json_golden_format(tmp_path):

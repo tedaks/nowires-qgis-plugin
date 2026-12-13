@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 
@@ -6,20 +5,20 @@ import logging
 import os
 import time
 import warnings
-from concurrent.futures import ProcessPoolExecutor  # noqa: F401 re-exported for test mocking
+from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 
+from NoWires.macos_compat import configure_macos_multiprocessing, ensure_spawn_start_method
 from NoWires.radio_coverage.pool import (
-    apply_batch_results,
+    _MAX_WORKERS,
     _dynamic_chunk_size,
     _itm_worker,
     _make_shared_grid,
-    _MAX_WORKERS,
     _release_shared_memory,
+    apply_batch_results,
     should_use_multiprocessing,
 )
-from NoWires.macos_compat import configure_macos_multiprocessing, ensure_spawn_start_method
 from NoWires.windows_compat import configure_windows_multiprocessing
 
 logger = logging.getLogger(__name__)
@@ -59,8 +58,8 @@ def _run_sequential(tasks, grid_data, grid_meta, feedback, prx_grid, loss_grid,
             eta = (total - pixels_done) / rate if rate > 0 else 0
             feedback.setProgress(int(progress * 80))
             feedback.pushInfo(
-                "{:.0f}% · {:.0f} pix/s · ETA {:.0f}s ({}/{})".format(
-                    progress * 100, rate, eta, pixels_done, total))
+                f"{progress * 100:.0f}% · {rate:.0f} pix/s · "
+                f"ETA {eta:.0f}s ({pixels_done}/{total})")
     return cancelled, pixels_failed, pixels_done
 
 
@@ -82,8 +81,8 @@ def execute_coverage_tasks(
         configure_windows_multiprocessing()
         if feedback:
             feedback.pushInfo(
-                "Computing {} pixels with {} workers...".format(
-                    len(tasks), max(1, min(os.cpu_count() or 1, _MAX_WORKERS)))
+                f"Computing {len(tasks)} pixels with "
+                f"{max(1, min(os.cpu_count() or 1, _MAX_WORKERS))} workers..."
             )
         # Resolve _init_cov_pool / _itm_worker_batch through the import
         # machinery at call time rather than holding references frozen at
@@ -131,8 +130,8 @@ def execute_coverage_tasks(
                             eta = (total - pixels_done) / rate if rate > 0 else 0
                             feedback.setProgress(int(progress * 80))
                             feedback.pushInfo(
-                                "{:.0f}% · {:.0f} pix/s · ETA {:.0f}s ({}/{})".format(
-                                    progress * 100, rate, eta, pixels_done, total))
+                                f"{progress * 100:.0f}% · {rate:.0f} pix/s · "
+                                f"ETA {eta:.0f}s ({pixels_done}/{total})")
         except Exception as exc:
             logger.warning(
                 "Multiprocessing failed (%s: %s), falling back to sequential",
@@ -147,9 +146,8 @@ def execute_coverage_tasks(
             # "Multiprocessing unavailable" with no diagnostic trail.
             if feedback:
                 feedback.pushWarning(
-                    "Multiprocessing unavailable ({}: {}), using single-threaded mode...".format(
-                        type(exc).__name__, exc,
-                    )
+                    f"Multiprocessing unavailable "
+                    f"({type(exc).__name__}: {exc}), using single-threaded mode..."
                 )
         finally:
             if shared_grid is not None:

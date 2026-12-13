@@ -5,7 +5,6 @@
 import ast
 import os
 
-
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _PLUGIN_DIR = os.path.join(_HERE, os.pardir)
 

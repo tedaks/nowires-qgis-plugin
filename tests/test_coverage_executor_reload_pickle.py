@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -29,7 +28,6 @@ import pickle
 import sys
 
 import numpy as np
-
 
 PLUGIN_DIR = os.path.join(os.path.dirname(__file__), "..")
 
@@ -159,7 +157,7 @@ def test_executor_does_not_import_init_cov_pool_at_module_level():
     through the package at call time instead.
     """
     src_path = os.path.join(PLUGIN_DIR, "radio_coverage/_executor.py")
-    with open(src_path, "r", encoding="utf-8") as f:
+    with open(src_path, encoding="utf-8") as f:
         src = f.read()
     # Strip comment lines so docstrings/comments mentioning the names
     # for context don't trip the contract.

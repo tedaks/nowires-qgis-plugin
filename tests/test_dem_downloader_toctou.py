@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Regression test for dem_downloader.get_temp_dir() TOCTOU race (v1.6.2).
@@ -21,9 +20,9 @@ import pytest
 @pytest.fixture(autouse=True)
 def _patch_env():
     """Stable username and temp dir; unbuffered logging to avoid recursion."""
-    with mock.patch("NoWires.dem_downloader.getpass.getuser", return_value="testuser"):
-        with mock.patch("NoWires.dem_downloader.tempfile.gettempdir", return_value="/tmp"):
-            yield
+    with mock.patch("NoWires.dem_downloader.getpass.getuser", return_value="testuser"), \
+            mock.patch("NoWires.dem_downloader.tempfile.gettempdir", return_value="/tmp"):
+        yield
 
 
 def test_uses_mkdtemp_rename_not_makedirs():

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 
@@ -80,7 +79,8 @@ def building_entry_loss(f_ghz, building_type: BuildingType = "traditional", thet
     return max(0.0, L_BEL)
 
 
-def building_entry_loss_vec(f_ghz_arr, building_type: BuildingType = "traditional", theta_deg=0.0, p=50.0):
+def building_entry_loss_vec(f_ghz_arr, building_type: BuildingType = "traditional",
+                            theta_deg=0.0, p=50.0):
     """Vectorized P.2109-2 building entry loss.
 
     Args:

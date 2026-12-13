@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """SHA-256 cache integrity helpers for tile download verification.
@@ -7,6 +6,7 @@ Used by tile_download_base to validate cached tiles and write integrity
 sidecars after successful downloads.
 """
 
+import contextlib
 import hashlib
 import logging
 import os
@@ -21,10 +21,8 @@ def sidecar_path(tif_path):
 
 def cleanup_sidecar(tif_path):
     sidecar = sidecar_path(tif_path)
-    try:
+    with contextlib.suppress(OSError):
         os.unlink(sidecar)
-    except OSError:
-        pass
 
 
 def verify_checksum(tif_path):
@@ -68,8 +66,8 @@ def reject_oversized_content_length(expected_size, max_bytes, base_name_label, f
     logger.warning("Content-Length %d exceeds max_bytes %d for %s",
                    expected_size, max_bytes, base_name_label)
     if feedback:
-        feedback.pushWarning("Tile too large ({} > {} bytes): {}".format(
-            expected_size, max_bytes, base_name_label))
+        feedback.pushWarning(
+            f"Tile too large ({expected_size} > {max_bytes} bytes): {base_name_label}")
     return True
 
 
@@ -80,8 +78,6 @@ def cap_exceeded(bytes_received, chunk_len, max_bytes, label, file_handle, tmp_p
     logger.warning("Download cap exceeded for %s (%d > %d)",
                    label, bytes_received + chunk_len, max_bytes)
     file_handle.flush()
-    try:
+    with contextlib.suppress(OSError):
         os.unlink(tmp_path)
-    except OSError:
-        pass
     return True

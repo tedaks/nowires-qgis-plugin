@@ -1,9 +1,9 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Integration tests for algorithm parameter registration and execution inside QGIS."""
 
 import os
+
 import pytest
 
 try:

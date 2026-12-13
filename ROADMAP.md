@@ -439,7 +439,7 @@ No new runtime tests needed; typecheck is the gate.
 
 ---
 
-## v3.0.2 — PATCH: bundled `itm/` fidelity and attribution
+## v3.0.3 — PATCH: bundled `itm/` fidelity and attribution
 
 The bundled `itm/` package is a fork of [tedaks/pyitm](https://github.com/tedaks/pyitm)
 (pyitm-ng): its `itm/` package directory as of the 2026-04-19 upstream commits, before

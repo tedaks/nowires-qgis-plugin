@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Antenna pattern polar preview dialog.
@@ -12,18 +11,24 @@ Rendering uses QPainter directly to avoid pulling in matplotlib at runtime.
 """
 from __future__ import annotations
 
+import contextlib
 import logging
 import math
 
 from qgis.PyQt.QtCore import QPointF, QSettings
 from qgis.PyQt.QtGui import QColor, QFont, QPainter, QPen, QPolygonF
 from qgis.PyQt.QtWidgets import (
-    QDialog, QFileDialog, QHBoxLayout, QLabel, QPushButton, QSizePolicy,
-    QVBoxLayout, QWidget,
+    QDialog,
+    QFileDialog,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
 )
 
-from NoWires.antenna import _read_pattern_points
-from NoWires.antenna import clear_pattern_cache
+from NoWires.antenna import _read_pattern_points, clear_pattern_cache
 
 logger = logging.getLogger(__name__)
 
@@ -55,7 +60,7 @@ class _PolarPlot(QWidget):
             self._min_db = min(min(g for _, g in self._points), _DEFAULT_MIN_DB)
         self.update()
 
-    def paintEvent(self, event):  # noqa: N802 — Qt API
+    def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.fillRect(self.rect(), QColor("#ffffff"))
@@ -97,12 +102,12 @@ class _PolarPlot(QWidget):
             if db < self._min_db:
                 continue
             r = self._db_to_radius(db, r_max)
-            painter.drawText(QPointF(cx + 4, cy - r - 2), "{} dB".format(db))
+            painter.drawText(QPointF(cx + 4, cy - r - 2), f"{db} dB")
         for deg in range(0, 360, 30):
             theta = math.radians(deg - 90)
             x = cx + (r_max + 14) * math.cos(theta)
             y = cy + (r_max + 14) * math.sin(theta) + 4
-            painter.drawText(QPointF(x - 8, y), "{}°".format(deg))
+            painter.drawText(QPointF(x - 8, y), f"{deg}°")
 
     def _draw_pattern(self, painter, cx, cy, r_max):
         # Append the first point at the end so the curve closes for omni-ish patterns.
@@ -130,10 +135,8 @@ class AntennaPatternPreviewDialog(QDialog):
         self._settings_key = "NoWires/antennaPatternPreview/geometry"
         geom_raw = QSettings().value(self._settings_key)
         if geom_raw is not None:
-            try:
+            with contextlib.suppress(Exception):
                 self.restoreGeometry(geom_raw)
-            except Exception:
-                pass
         if self.width() < 200:
             self.resize(560, 600)
         self.finished.connect(self._save_geometry)
@@ -169,9 +172,9 @@ class AntennaPatternPreviewDialog(QDialog):
         try:
             points = _read_pattern_points(path)
         except (OSError, ValueError) as exc:
-            self._label.setText("Could not load pattern: {}".format(exc))
+            self._label.setText(f"Could not load pattern: {exc}")
             self._plot.set_points([])
             logger.warning("Pattern preview load failed: %s", exc)
             return
         self._plot.set_points(points)
-        self._label.setText("{} — {} points".format(path, len(points)))
+        self._label.setText(f"{path} — {len(points)} points")

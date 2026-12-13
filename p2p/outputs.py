@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -20,9 +19,9 @@ OGR output writers for P2P profile line and Fresnel zone layers.
 
 from osgeo import ogr
 
-from NoWires.report.markers import ogr_driver_for_path, remove_existing_ogr_dataset
 from NoWires.constants import FRESNEL_60PCT_FACTOR
 from NoWires.radio import PROP_MODE_NAMES
+from NoWires.report.markers import ogr_driver_for_path, remove_existing_ogr_dataset
 
 __all__ = ["write_profile_line", "write_fresnel_zone"]
 
@@ -31,7 +30,7 @@ def _require_ogr_driver(path):
     """Return the OGR driver for *path*, raising on failure."""
     driver = ogr.GetDriverByName(ogr_driver_for_path(path))
     if driver is None:
-        raise RuntimeError("No OGR driver found for output path: {}".format(path))
+        raise RuntimeError(f"No OGR driver found for output path: {path}")
     return driver
 
 
@@ -43,7 +42,7 @@ def write_profile_line(path, srs, tx_lat, tx_lon, rx_lat, rx_lon, dist_m, result
     try:
         ds = driver.CreateDataSource(path)
         if ds is None:
-            raise RuntimeError("Failed to create dataset at {}".format(path))
+            raise RuntimeError(f"Failed to create dataset at {path}")
         layer = ds.CreateLayer("link", srs=srs, geom_type=ogr.wkbLineString25D)
         layer.CreateField(ogr.FieldDefn("distance", ogr.OFTReal))
         layer.CreateField(ogr.FieldDefn("loss_db", ogr.OFTReal))
@@ -94,7 +93,7 @@ def write_fresnel_zone(
     try:
         ds_poly = poly_driver.CreateDataSource(poly_path)
         if ds_poly is None:
-            raise RuntimeError("Failed to create dataset at {}".format(poly_path))
+            raise RuntimeError(f"Failed to create dataset at {poly_path}")
         layer_poly = ds_poly.CreateLayer(
             "fresnel_zones", srs=srs, geom_type=ogr.wkbPolygon25D
         )
@@ -149,7 +148,7 @@ def write_fresnel_zone(
     try:
         ds_lines = lines_driver.CreateDataSource(lines_path)
         if ds_lines is None:
-            raise RuntimeError("Failed to create dataset at {}".format(lines_path))
+            raise RuntimeError(f"Failed to create dataset at {lines_path}")
         layer_lines = ds_lines.CreateLayer(
             "fresnel_lines", srs=srs, geom_type=ogr.wkbLineString25D
         )

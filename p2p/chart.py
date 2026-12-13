@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -26,9 +25,9 @@ import numpy as np
 from NoWires.constants import FRESNEL_60PCT_FACTOR
 from NoWires.p2p.chart_helpers import (
     add_obstruction_annotations,
-    setup_tooltip,
-    make_save_png,
     make_export_csv,
+    make_save_png,
+    setup_tooltip,
 )
 
 logger = logging.getLogger(__name__)
@@ -52,11 +51,17 @@ def show_profile_chart(
     try:
         import matplotlib
         matplotlib.use("QtAgg")
-        from matplotlib.figure import Figure
-        from qgis.PyQt.QtWidgets import (QDockWidget, QWidget, QVBoxLayout,
-                                          QToolBar, QCheckBox, QPushButton)
-        from qgis.PyQt.QtCore import Qt
         from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
+        from matplotlib.figure import Figure
+        from qgis.PyQt.QtCore import Qt
+        from qgis.PyQt.QtWidgets import (
+            QCheckBox,
+            QDockWidget,
+            QPushButton,
+            QToolBar,
+            QVBoxLayout,
+            QWidget,
+        )
     except Exception as _e:
         logger.warning("matplotlib/Qt backend unavailable, skipping profile chart: %s", _e)
         return
@@ -105,8 +110,7 @@ def show_profile_chart(
                 max(np.max(los_h + fresnel_r), np.max(terrain_bulge) + 10))
     ax.set_xlabel("Distance (km)")
     ax.set_ylabel("Height (m)")
-    ax.set_title("P2P Profile: {:.1f} MHz, {:.2f} km (k={:.3f})".format(
-        f_mhz, dist_m / 1000, k_factor))
+    ax.set_title(f"P2P Profile: {f_mhz:.1f} MHz, {dist_m / 1000:.2f} km (k={k_factor:.3f})")
     ax.legend(loc="upper right", fontsize=8)
     ax.grid(True, alpha=0.3)
 
@@ -115,7 +119,7 @@ def show_profile_chart(
     ax.text(
         0.02, 0.98, status_text,
         transform=ax.transAxes, fontsize=9, verticalalignment="top",
-        bbox=dict(boxstyle="round", facecolor="wheat", alpha=0.8),
+        bbox={"boxstyle": "round", "facecolor": "wheat", "alpha": 0.8},
     )
 
     obstruction_annotations = add_obstruction_annotations(
@@ -161,7 +165,7 @@ def show_profile_chart(
 
     from qgis.utils import iface as qgis_iface
     dock = QDockWidget("P2P Profile Chart", qgis_iface.mainWindow())
-    setattr(show_profile_chart, "_dock", dock)
+    setattr(show_profile_chart, "_dock", dock)  # noqa: B010 - function object; mypy types Callables as attribute-less
     dock.setFloating(True)
     dock.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
     dock.setWindowFlag(Qt.WindowType.Tool)
@@ -192,7 +196,7 @@ def show_profile_chart(
     def _on_destroy():
         nonlocal _destroyed
         _destroyed = True
-        setattr(show_profile_chart, "_dock", None)
+        setattr(show_profile_chart, "_dock", None)  # noqa: B010 - function object; see above
         if _tooltip_cid[0] is not None:
             with contextlib.suppress(Exception):
                 fig.canvas.mpl_disconnect(_tooltip_cid[0])

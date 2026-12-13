@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -33,8 +32,7 @@ def _feat_attr(feat, name, default):
         if isinstance(default, float):
             return float(val)
         if isinstance(default, int):
-            coerced = int(float(val))
-            return coerced
+            return int(float(val))
         if isinstance(default, str):
             return str(val)
         return default
