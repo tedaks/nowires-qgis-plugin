@@ -131,6 +131,8 @@ def predict_p2p(
             ("location", location), ("situation", situation),
         )
     )
+    if not (k_factor > 0.0):
+        raise ValueError(f"k_factor must be positive, got {k_factor!r}")
     climate, pol, mdvar = (
         require_int("climate", climate), require_int("pol", pol), require_int("mdvar", mdvar)
     )

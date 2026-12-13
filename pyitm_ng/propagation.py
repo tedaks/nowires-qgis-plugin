@@ -113,6 +113,9 @@ def smooth_earth_diffraction(
 
     Preconditions: h_e__meter[i] > 0; (d__meter / a_e__meter - theta_los) > 0.
     Both are guaranteed when called from longley_rice with d >= d_ML.
+
+    NoWires deviation: upstream hardcodes k_factor = 4/3 here; this fork keeps it
+    as a parameter so the effective earth radius is user-adjustable. See NOTICE.md.
     """
     theta_nlos = d__meter / a_e__meter - theta_los
     d_ML__meter = d_hzn__meter[0] + d_hzn__meter[1]
@@ -129,6 +132,8 @@ def smooth_earth_diffraction(
         d_hzn__meter[1] / 1000.0,
     ]
 
+    # NoWires deviation: upstream hardcodes 4/3; k_factor is threaded so the
+    # effective earth radius is adjustable (see NOTICE.md). Do not drop on rebase.
     C_0 = [c_pow(ieee_div(k_factor * a_0__meter, a__meter[i]), THIRD) for i in range(3)]
     # [Vogler 1964, Eqn 6a / 7a]
     K = [0.017778 * C_0[i] * c_pow(f__mhz, -THIRD) / abs(Z_g) for i in range(3)]

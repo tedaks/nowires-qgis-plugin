@@ -20,8 +20,8 @@ import pytest
 from nan_utils import interpolate_nan_array, interpolate_nan_elevations
 from NoWires.constants import ITM_LOSS_UPPER_BOUND
 from NoWires.p2p.analysis_params import P2PAnalysisParams
+from NoWires.pyitm_ng.propagation import free_space_loss
 from NoWires.radio import ITMResult
-from pyitm_ng.propagation import free_space_loss
 
 
 class TestNaNInterpolation:

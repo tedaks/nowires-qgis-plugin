@@ -144,7 +144,8 @@ def compute_terminal_clutter_losses(
     enabled=False, land_cover_grid=None, tx_override=None, rx_override=None,
     context=None,
 ):
-    from NoWires.clutter import clutter_loss_db
+    # Leaf-module import: avoids the clutter/__init__ <-> advanced package cycle.
+    from NoWires.clutter.categories import clutter_loss_db
     if not enabled:
         return TerminalClutterLosses("open", "open", 0.0, 0.0, 0.0, "off")
     advanced = context is not None and context.model == "advanced"

@@ -19,6 +19,7 @@ from NoWires.clutter.categories import (  # noqa: F401
     _WORLDCOVER_TO_LEGACY_IDX,
     LEGACY_CLUTTER_CATEGORIES,
     LEGACY_CLUTTER_LOSS_DB,
+    clutter_loss_db,
     legacy_to_advanced_override,
     remap_simple_category,
 )
@@ -59,13 +60,6 @@ def worldcover_class_to_clutter_category(class_id) -> str:
         logger.warning("Unexpected WorldCover class ID %d (outside 0-255 range)", raw)
         return "open"
     return CLUTTER_CATEGORIES[int(_WORLDCOVER_TO_CATEGORY[raw])]
-
-
-def clutter_loss_db(category, frequency_mhz) -> float:
-    del frequency_mhz
-    remapped = remap_simple_category(category)
-    return CLUTTER_LOSS_DB.get(remapped, 0.0)
-
 
 def clutter_override_value(index_or_category) -> str | None:
     if index_or_category is None:

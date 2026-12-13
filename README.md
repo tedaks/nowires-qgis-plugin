@@ -114,20 +114,21 @@ layer and has no plans to add one.
 - `clutter/p2108_terrestrial_stat.py`: ITU-R P.2108-1 §3.2 statistical clutter loss for terrestrial paths
 - `clutter/p2109_bel.py`: ITU-R P.2109-2 building entry loss
 - `clutter/p833.py`: ITU-R P.833-9 §2.1 vegetation clutter loss (Am formula)
-- `coverage/engine.py`: coverage raster computation engine
-- `coverage/compute.py`: shared coverage propagation helpers
-- `coverage/analysis_params.py`: coverage algorithm parameter registration
-- `coverage/params.py`: coverage parameter definitions and defaults
-- `coverage/pool.py`: coverage multiprocessing pool and shared-memory management
-- `coverage/_executor.py`: coverage multiprocessing executor (extracted from pool)
-- `coverage/result_dispatch.py`: batch result dispatch and failure logging (extracted from pool)
-- `coverage/tasks.py`: coverage per-pixel task definitions
-- `coverage/summary.py`: raster-derived usable-distance metrics
-- `coverage/palette.py`: heatmap stop definitions and coverage style renderer
-- `coverage/legend.py`: coverage legend support in QGIS
-- `coverage/opacity.py`: live coverage opacity dialog
-- `coverage/reporting.py`: coverage report output helpers
-- `coverage/dem_validate.py`: DEM coverage bounds validation helper for the coverage algorithm
+- `radio_coverage/engine.py`: coverage raster computation engine
+- `radio_coverage/compute.py`: shared coverage propagation helpers
+- `radio_coverage/analysis_params.py`: coverage algorithm parameter registration
+- `radio_coverage/params.py`: coverage parameter definitions and defaults
+- `radio_coverage/pool.py`: coverage multiprocessing pool and shared-memory management
+- `radio_coverage/_executor.py`: coverage multiprocessing executor (extracted from pool)
+- `radio_coverage/result_dispatch.py`: batch result dispatch and failure logging (extracted from pool)
+- `radio_coverage/tasks.py`: coverage per-pixel task definitions
+- `radio_coverage/coverage_grids.py`: coverage grid construction helpers
+- `radio_coverage/summary.py`: raster-derived usable-distance metrics
+- `radio_coverage/palette.py`: heatmap stop definitions and coverage style renderer
+- `radio_coverage/legend.py`: coverage legend support in QGIS
+- `radio_coverage/opacity.py`: live coverage opacity dialog
+- `radio_coverage/reporting.py`: coverage report output helpers
+- `radio_coverage/dem_validate.py`: DEM coverage bounds validation helper for the coverage algorithm
 - `comparison/add_params.py`: comparison algorithm parameter registration
 - `comparison/panel.py`: single-panel comparison computation
 - `comparison/params.py`: comparison parameter definitions
@@ -173,7 +174,6 @@ layer and has no plans to add one.
 - `macos_compat.py`: macOS multiprocessing compatibility (find a real Python, set `PYTHONHOME` for spawned workers, validate via `_can_spawn`)
 - `windows_compat.py`: Windows mirror of `macos_compat` — locates `pythonw.exe` (preferred) or `python.exe` in QGIS bundle layouts, validates each candidate, sets `PYTHONHOME` for spawned workers
 - `antenna_pattern_preview.py`: standalone polar-plot dialog for previewing antenna pattern CSV files
-- `overlay_raster.py`: overlay raster sizing helpers
 - `three_d.py`: 3D layer tracking and scene helpers
 - `provider.py`: NoWires Processing provider registration
 - `nowires.py`: main plugin class and menu/toolbar actions

@@ -8,7 +8,7 @@ import math
 
 import pytest
 
-from pyitm_ng.propagation import knife_edge_diffraction, longley_rice
+from NoWires.pyitm_ng.propagation import knife_edge_diffraction, longley_rice
 
 
 def test_knife_edge_diffraction_colocated_raises():
@@ -115,7 +115,7 @@ def _build_longley_rice_params_for_n8():
     N_s = 301.0
     delta_h__meter = 0.0
 
-    from pyitm_ng._constants import MODE__P2P
+    from NoWires.pyitm_ng._constants import MODE__P2P
 
     return {
         "theta_hzn": theta_hzn,

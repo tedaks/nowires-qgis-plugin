@@ -429,7 +429,6 @@ _TOP_LEVEL_SUBMODULES = (
     "constants",
     "macos_compat",
     "reliability",
-    "overlay_raster",
     "nan_utils",
 )
 _PACKAGE_SUBMODULES = (
@@ -491,7 +490,6 @@ _PACKAGE_SUBMODULES = (
     "p2p.report_display",
     "p2p.analysis_params",
     "p2p.outputs_internal",
-    "p2p.chart_params",
     # report/
     "report.export",
     "report.markers",
@@ -552,6 +550,7 @@ def register_nowires_package():
         "clutter",
         "p2p",
         "report",
+        "pyitm_ng",
     )
     _SUBPKG_DIR_SET = set(_SUBPKG_DIRS)
     for _subpkg in _SUBPKG_DIRS:

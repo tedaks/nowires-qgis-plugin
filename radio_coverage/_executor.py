@@ -11,8 +11,8 @@ import numpy as np
 
 from NoWires.macos_compat import configure_macos_multiprocessing, ensure_spawn_start_method
 from NoWires.radio_coverage.pool import (
-    _MAX_WORKERS,
     _dynamic_chunk_size,
+    _get_max_workers,
     _itm_worker,
     _make_shared_grid,
     _release_shared_memory,
@@ -82,7 +82,7 @@ def execute_coverage_tasks(
         if feedback:
             feedback.pushInfo(
                 f"Computing {len(tasks)} pixels with "
-                f"{max(1, min(os.cpu_count() or 1, _MAX_WORKERS))} workers..."
+                f"{max(1, min(os.cpu_count() or 1, _get_max_workers()))} workers..."
             )
         # Resolve _init_cov_pool / _itm_worker_batch through the import
         # machinery at call time rather than holding references frozen at
@@ -98,7 +98,7 @@ def execute_coverage_tasks(
         shared_grid = None
         try:
             shared_grid = _make_shared_grid(grid_data)
-            n_workers = max(1, min(os.cpu_count() or 1, _MAX_WORKERS))
+            n_workers = max(1, min(os.cpu_count() or 1, _get_max_workers()))
             # No cancel_event between processes — earlier attempts (plain
             # multiprocessing.Event, then Manager().Event()) both failed on
             # macOS QGIS (the latter with EOFError when the Manager subprocess

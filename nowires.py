@@ -16,6 +16,7 @@
 NoWires QGIS plugin entry point and initialisation.
 """
 
+import contextlib
 import logging
 import os
 import sys
@@ -82,6 +83,7 @@ class NoWiresPlugin:
         self._menu_actions: list = []
         self._opacity_dialog: Any = None
         self._pattern_preview_dialog: Any = None
+        self._deferred_timers: list = []
 
     def initProcessing(self) -> None:
         """Register the processing provider."""
@@ -127,8 +129,15 @@ class NoWiresPlugin:
                 self._toolbar_actions.append(act)
                 self.iface.addToolBarIcon(act)
 
-        QTimer.singleShot(5000, self._warn_stale_temp_dirs)
-        QTimer.singleShot(5000, self._cleanup_stale_shared_memory)
+        warn_timer = QTimer()
+        warn_timer.setSingleShot(True)
+        warn_timer.timeout.connect(self._warn_stale_temp_dirs)
+        warn_timer.start(5000)
+        shm_timer = QTimer()
+        shm_timer.setSingleShot(True)
+        shm_timer.timeout.connect(self._cleanup_stale_shared_memory)
+        shm_timer.start(5000)
+        self._deferred_timers = [warn_timer, shm_timer]
 
     def _warn_stale_temp_dirs(self) -> None:
         """Log a warning about stale temporary directories (deferred from initGui)."""
@@ -176,6 +185,9 @@ class NoWiresPlugin:
 
     def unload(self) -> None:
         """Remove plugin elements."""
+        for timer in self._deferred_timers:
+            timer.stop()
+        self._deferred_timers = []
         if self._opacity_dialog is not None:
             self._opacity_dialog.close()
             self._opacity_dialog = None
@@ -187,9 +199,13 @@ class NoWiresPlugin:
             QgsApplication.processingRegistry().removeProvider(self.provider)
             self.provider = None
         for action in getattr(self, "_menu_actions", []):
+            with contextlib.suppress(TypeError, RuntimeError):
+                action.triggered.disconnect()
             self.iface.removePluginMenu(_MENU_NAME, action)
         for action in getattr(self, "_toolbar_actions", []):
             self.iface.removeToolBarIcon(action)
+        self._menu_actions = []
+        self._toolbar_actions = []
 
     def run_p2p(self) -> None:
         import processing

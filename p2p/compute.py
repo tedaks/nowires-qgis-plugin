@@ -29,6 +29,7 @@ from NoWires.p2p.chart import show_profile_chart
 from NoWires.p2p.outputs_internal import _write_p2p_output_layers, _write_p2p_reports
 from NoWires.p2p.params import report_p2p_results
 from NoWires.processing_utils import queue_layer_for_loading, register_destination_layer
+from NoWires.pyitm_ng._constants import WARN__REFERENCE_ATTENUATION_NAN
 from NoWires.radio import PROP_MODE_NAMES, build_pfl, itm_p2p_loss
 from NoWires.report.payloads import build_p2p_report_payload
 from NoWires.temp_manager import TempDirManager
@@ -164,6 +165,10 @@ def run_p2p_analysis(params: P2PAnalysisParams):
             raise QgsProcessingException(
                 f"ITM prediction failed (loss_db={result.loss_db:.1f}, mode={result.mode}, "
                 f"warnings={result.warnings}).")
+        if result.warnings & WARN__REFERENCE_ATTENUATION_NAN:
+            logger.warning(
+                "ITM reference attenuation was NaN and clamped to 0 dB "
+                "(diffraction breakdown); predicted loss may be under-estimated.")
         if result.loss_db > ITM_LOSS_UPPER_BOUND:
             logger.debug("ITM loss %.1f dB exceeds cap (%.1f); capping",
                          result.loss_db, ITM_LOSS_UPPER_BOUND)

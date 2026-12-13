@@ -197,11 +197,10 @@ def itm_p2p_loss(
     """
     Climate, Polarization, TerrainProfile, predict_p2p = _get_itm()
 
-    terrain = TerrainProfile.from_pfl(profile)
-    climate_enum = Climate(int(climate) + 1)
-    pol_enum = Polarization(int(polarization))
-
     try:
+        terrain = TerrainProfile.from_pfl(profile)
+        climate_enum = Climate(int(climate) + 1)
+        pol_enum = Polarization(int(polarization))
         result = predict_p2p(
             h_tx__meter=h_tx__meter,
             h_rx__meter=h_rx__meter,
@@ -219,7 +218,7 @@ def itm_p2p_loss(
             k_factor=k_factor,
             return_intermediate=True,
         )
-    except (ValueError, RuntimeError) as exc:
+    except (ValueError, RuntimeError, TypeError, ZeroDivisionError) as exc:
         logger.warning("ITM call failed: %s", exc, exc_info=True)
         return ITMResult(loss_db=float('nan'), mode=-1, warnings=1, failed=True)
 
@@ -254,4 +253,3 @@ def itm_p2p_loss(
         )
 
     return ITMResult(loss_db=result.A__db, mode=mode, warnings=warnings_val)
-

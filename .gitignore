@@ -37,6 +37,13 @@ Thumbs.db
 coverage.json
 htmlcov/
 
+# import-linter cache (tool-written; not portable to a fresh clone)
+.import_linter_cache/
+
+# Editor/backup artifacts
+*.bak
+*.orig
+
 # Hypothesis
 .hypothesis/
 

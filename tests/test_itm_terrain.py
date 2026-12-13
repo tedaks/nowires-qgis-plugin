@@ -6,8 +6,8 @@
 import numpy as np
 import pytest
 
-from pyitm_ng.models import TerrainProfile
-from pyitm_ng.terrain import find_horizons
+from NoWires.pyitm_ng.models import TerrainProfile
+from NoWires.pyitm_ng.terrain import find_horizons
 
 
 def test_find_horizons_accepts_two_point_los_profile():

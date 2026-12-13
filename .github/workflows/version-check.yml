@@ -133,7 +133,7 @@ jobs:
       - name: Check all version-bearing locations align
         run: |
           # Always runs (no gate) — catches drift even on Dependabot/docs PRs.
-          # All six locations must agree. itm/__init__.py __version__ is the
+          # All six locations must agree. pyitm_ng/__init__.py __version__ is the
           # bundled ITM library version and is intentionally independent.
           meta_version=$(grep -oP '^version=\K.*' metadata.txt | tr -d '[:space:]')
           meta_top_block=$(grep -oP '^\s*Version \K[0-9]+\.[0-9]+\.[0-9]+' metadata.txt | head -1)

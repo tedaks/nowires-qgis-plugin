@@ -165,6 +165,9 @@ def add_coverage_params(algorithm):
     add_link_budget_params(algorithm)
     _add_antenna_params(algorithm)
     add_clutter_params(algorithm)
+    # Coverage intentionally uses the standard atmosphere (k = 4/3) and does not
+    # expose k_factor: per-pixel coverage maps stay comparable across runs, while
+    # the user-adjustable k_factor applies to P2P/Batch link analysis. See NOTICE.md.
     add_advanced_itm_params(algorithm, include_k_factor=False)
     _add_output_params(algorithm)
 

@@ -6,8 +6,9 @@ Copyright (c) 2026 Bortre Tenamo <tedaks@gmail.com>
 
 This plugin combines original work with code adapted from MIT-licensed and
 public-domain components. The plugin's own source is distributed under the
-**MIT License** (see LICENSE); the files under `pyitm_ng/` are US-Government public
-domain (NTIA disclaimer). NoWires runs inside QGIS (GPL-2.0-or-later); MIT is
+**MIT License** (see LICENSE); the files under `pyitm_ng/` are distributed under
+**MIT (Python port) AND NTIA-PD** (the underlying ITM model is US-Government
+public domain; see §2 below). NoWires runs inside QGIS (GPL-2.0-or-later); MIT is
 one-way compatible with the GPL, so the running combination inside QGIS is
 governed by the GPL, which is normal for a QGIS plugin.
 
