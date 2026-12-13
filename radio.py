@@ -15,9 +15,9 @@
 
 ITM (Irregular Terrain Model) bridge and signal level definitions.
 
-Provides ITM calculations via the bundled itm package (from tedaks/pyitm)
+Provides ITM calculations via the bundled pyitm_ng package (from tedaks/pyitm)
 and signal strength thresholds/colors for P2P link analysis.
-The itm package is bundled directly inside this plugin — no external
+The pyitm_ng package is bundled directly inside this plugin — no external
 pip install is required.
 
 Fresnel zone and earth-bulge functions live in the sibling fresnel module.
@@ -145,8 +145,8 @@ class ITMResult:
 
 
 def _get_itm():
-    """Import from the bundled itm package (tedaks/pyitm)."""
-    from NoWires.itm import Climate, Polarization, TerrainProfile, predict_p2p
+    """Import from the bundled pyitm_ng package (tedaks/pyitm)."""
+    from NoWires.pyitm_ng import Climate, Polarization, TerrainProfile, predict_p2p
 
     return Climate, Polarization, TerrainProfile, predict_p2p
 
@@ -175,7 +175,7 @@ def itm_p2p_loss(
 ) -> ITMResult:
     """Compute ITM point-to-point basic transmission loss.
 
-    Uses the bundled itm package from tedaks/pyitm.
+    Uses the bundled pyitm_ng package from tedaks/pyitm.
 
     Args:
         h_tx__meter: TX antenna height above ground (m).

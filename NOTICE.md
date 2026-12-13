@@ -6,7 +6,7 @@ Copyright (c) 2026 Bortre Tenamo <tedaks@gmail.com>
 
 This plugin combines original work with code adapted from MIT-licensed and
 public-domain components. The plugin's own source is distributed under the
-**MIT License** (see LICENSE); the files under `itm/` are US-Government public
+**MIT License** (see LICENSE); the files under `pyitm_ng/` are US-Government public
 domain (NTIA disclaimer). NoWires runs inside QGIS (GPL-2.0-or-later); MIT is
 one-way compatible with the GPL, so the running combination inside QGIS is
 governed by the GPL, which is normal for a QGIS plugin.
@@ -64,15 +64,15 @@ Original MIT license text:
 
 ---
 
-## 2. pyitm / itm — ITS Irregular Terrain Model (Longley-Rice)
+## 2. pyitm / pyitm_ng — ITS Irregular Terrain Model (Longley-Rice)
 
 **Source:** <https://github.com/tedaks/pyitm>  
 **Intermediate upstream:** <https://github.com/tedaks/itm>  
 **Origin:** <https://github.com/NTIA/itm>  
-**License:** NTIA Software Disclaimer / Release (public domain for US Government works)  
+**License:** MIT (Python port) AND NTIA-PD (model, algorithms, constants, reference data)  
 **Copyright:** National Telecommunications and Information Administration (NTIA)
 
-The `itm/` directory is bundled from the tedaks/pyitm repository with minimal local adaptations for plugin packaging, primarily import-path changes. The pyitm library is a pure-Python port of tedaks/itm, which in turn is based on NTIA's Irregular Terrain Model. The original ITM was developed by employees of the National Telecommunications and Information Administration (NTIA), an agency of the US Federal Government.
+The `pyitm_ng/` directory is bundled from the tedaks/pyitm repository (distributed as `pyitm-ng`) with two local adaptations: relative imports for plugin packaging and a `k_factor` parameter threaded through the diffraction model. The pyitm-ng Python port is MIT-licensed (© 2026 tedaks); the model, its algorithms, constants and reference data remain under the NTIA notice below. The original ITM was developed by employees of the National Telecommunications and Information Administration (NTIA), an agency of the US Federal Government.
 
 NTIA Disclaimer:
 
@@ -183,6 +183,6 @@ Union.
 
 - Files adapted from `nowires` retain the original MIT attribution in this notice and are redistributed as part of this MIT-licensed plugin.
 - `tile_download_base.py` and `worldcover_downloader.py` are original NoWires work (previously GPL-labeled only by aggregate); `tile_download_base.py` was **never** ContourLines-derived. `dem_downloader.py` is original work whose only previously-ContourLines-derived portion — the spec-driven DEM tile-enumeration pattern — was independently reimplemented for 3.0.0 (see §3). All three are MIT in 3.0.0.
-- Files in `itm/` are derived from `pyitm` and carry local import-path adjustments for plugin packaging. These modified works should not be treated as verbatim upstream copies.
+- Files in `pyitm_ng/` are derived from `pyitm` and carry local import-path adjustments for plugin packaging. These modified works should not be treated as verbatim upstream copies.
 - The saalos vegetation model (`clutter/saalos.py`, `clutter/_saalos_vec.py`) was removed in v2.0.0 and replaced with original code based on ITU-R P.833-9 (§7).
 - The Contour Lines feature and all ContourLines-derived code were removed in 3.0.0 (see §3).

@@ -1,17 +1,11 @@
-# itm/variability.py
-# SPDX-License-Identifier: LicenseRef-NTIA-Software-Disclaimer
-"""
-Derived from tedaks/pyitm, a Python port of NTIA's Irregular Terrain Model.
-Original work: Copyright NTIA and distributed under the NTIA Software
-Disclaimer / Release. This file has been modified from the original
-for plugin packaging and import-path adjustments. See NOTICE.md for
-attribution details.
-"""
-
+# pyitm_ng/variability.py
+# SPDX-License-Identifier: MIT AND NTIA-PD
 from __future__ import annotations
 import math
 import numpy as np
+import numpy.typing as npt
 
+from ._cfloat import c_exp, c_fdim, c_log, c_pow, c_sqrt, ieee_div, sq
 from ._constants import (
     a_9000__meter,
     WN_DENOM,
@@ -54,15 +48,17 @@ def iccdf(q: float) -> float:
     Input q is a probability in (0, 1).
     Returns Q^-1(q): positive for q < 0.5, negative for q > 0.5.
     Error |epsilon(p)| < 4.5e-4.
-    Raises ValueError if q <= 0 or q >= 1.
+    No domain check, as in the C++: q == 0 (reachable when time/location/situation
+    is small enough that x / 100 underflows) gives log(0) = -inf and returns nan,
+    which Variability() then discards or propagates exactly as the C++ does.
     """
-    if not 0.0 < q < 1.0:
-        raise ValueError(f"iccdf requires 0 < q < 1, got {q}")
     C_0, C_1, C_2 = 2.515516, 0.802853, 0.010328
     D_1, D_2, D_3 = 1.432788, 0.189269, 0.001308
 
     x = q if q <= 0.5 else 1.0 - q
-    T_x = math.sqrt(-2.0 * math.log(x))
+    # C log(): log(0) = -inf, log(<0) = nan; math.log raises on both.
+    # C log()/sqrt(): log(0) = -inf -> T_x = inf; a negative x gives nan.
+    T_x = c_sqrt(-2.0 * c_log(x))
     zeta_x = ((C_2 * T_x + C_1) * T_x + C_0) / (
         ((D_3 * T_x + D_2) * T_x + D_1) * T_x + 1.0
     )
@@ -72,16 +68,16 @@ def iccdf(q: float) -> float:
 
 def terrain_roughness(d__meter: float, delta_h__meter: float) -> float:
     """Compute delta_h_d: terrain roughness at distance d. [ERL 79-ITS 67, Eqn 3]"""
-    return delta_h__meter * (1.0 - 0.8 * math.exp(-d__meter / 50e3))
+    return delta_h__meter * (1.0 - 0.8 * c_exp(-d__meter / 50e3))
 
 
 def sigma_h_function(delta_h__meter: float) -> float:
     """RMS deviation of terrain within first Fresnel zone. [ERL 79-ITS 67, Eqn 3.6a]"""
-    return 0.78 * delta_h__meter * math.exp(-0.5 * delta_h__meter**0.25)
+    return 0.78 * delta_h__meter * c_exp(-0.5 * c_pow(delta_h__meter, 0.25))
 
 
 def linear_least_squares_fit(
-    elevations: np.ndarray,
+    elevations: npt.NDArray[np.float64],
     resolution: float,
     d_start: float,
     d_end: float,
@@ -97,32 +93,38 @@ def linear_least_squares_fit(
     """
     np_ = len(elevations) - 1  # number of intervals
 
-    i_start = int(max(d_start / resolution - 0.0, 0.0))
-    i_end = np_ - int(max(np_ - d_end / resolution, 0.0))
+    i_start = int(c_fdim(d_start / resolution, 0.0))
+    i_end = np_ - int(c_fdim(np_, d_end / resolution))
 
     if i_end <= i_start:
-        i_start = int(max(i_start - 1.0, 0.0))
-        i_end = np_ - int(max(np_ - (i_end + 1.0), 0.0))
+        i_start = int(c_fdim(i_start, 1.0))
+        i_end = np_ - int(c_fdim(np_, i_end + 1.0))
 
     x_length = float(i_end - i_start)
     mid_shifted_index = -0.5 * x_length
     mid_shifted_end = i_end + mid_shifted_index
 
-    sum_y = 0.5 * (elevations[i_start] + elevations[i_end])
-    scaled_sum_y = 0.5 * (elevations[i_start] - elevations[i_end]) * mid_shifted_index
+    sum_y = 0.5 * (float(elevations[i_start]) + float(elevations[i_end]))
+    scaled_sum_y = 0.5 * (float(elevations[i_start]) - float(elevations[i_end])) * mid_shifted_index
 
-    # Vectorized accumulation: loop iterations 2..x_length correspond to
-    # indices (i_start+1) through (i_start + x_length - 1), with mid-shifted
-    # indices starting at (-0.5*x_length + 1) and incrementing by 1 each step.
+    # C++ loop (LinearLeastSquaresFit.cpp): for i = 2..x_length { i_start++;
+    # mid_shifted_index++; sum_y += y; scaled_sum_y += y * mid_shifted_index; }.
+    # np.add.accumulate adds strictly left to right, so it reproduces the sequential
+    # += bit for bit (np.sum / np.dot are pairwise and do not). mid_shifted_index
+    # stays a half-integer, so m0 + k is exact, and the products are elementwise.
     n_inner = int(x_length) - 1
     if n_inner > 0:
-        inner_elevs = elevations[i_start + 1 : i_start + 1 + n_inner]
-        inner_offsets = np.arange(-0.5 * x_length + 1.0, -0.5 * x_length + 1.0 + n_inner)
-        sum_y += float(np.sum(inner_elevs))
-        scaled_sum_y += float(np.dot(inner_elevs, inner_offsets))
+        inner = np.asarray(elevations[i_start + 1 : i_start + 1 + n_inner], dtype=float)
+        shifted = mid_shifted_index + np.arange(1.0, n_inner + 1.0)
+        sum_y = float(np.add.accumulate(np.concatenate(([sum_y], inner)))[-1])
+        scaled_sum_y = float(
+            np.add.accumulate(np.concatenate(([scaled_sum_y], inner * shifted)))[-1]
+        )
 
-    sum_y /= x_length
-    scaled_sum_y = scaled_sum_y * 12.0 / ((x_length * x_length + 2.0) * x_length)
+    # x_length can be 0 for a degenerate index range: the C++ divides by zero and
+    # carries +-inf/nan into the fit instead of raising.
+    sum_y = ieee_div(sum_y, x_length)
+    scaled_sum_y = ieee_div(scaled_sum_y * 12.0, (x_length * x_length + 2.0) * x_length)
 
     fit_y1 = sum_y - scaled_sum_y * mid_shifted_end
     fit_y2 = sum_y + scaled_sum_y * (np_ - mid_shifted_end)
@@ -140,7 +142,7 @@ def curve(
 ) -> float:
     """Curve helper for TN101v2 Eqn III.69 & III.70."""
     r = d_e__meter / x1
-    return (c1 + c2 / (1.0 + ((d_e__meter - x2) / x3) ** 2)) * (r * r) / (1.0 + r * r)
+    return (c1 + c2 / (1.0 + sq((d_e__meter - x2) / x3))) * (r * r) / (1.0 + r * r)
 
 
 def variability(
@@ -169,9 +171,9 @@ def variability(
     wn = f__mhz / WN_DENOM
 
     d_ex__meter = (
-        math.sqrt(2 * a_9000__meter * h_e__meter[0])
-        + math.sqrt(2 * a_9000__meter * h_e__meter[1])
-        + pow(575.7e12 / wn, THIRD)
+        c_sqrt(2 * a_9000__meter * h_e__meter[0])
+        + c_sqrt(2 * a_9000__meter * h_e__meter[1])
+        + c_pow(575.7e12 / wn, THIRD)
     )
     d_e__meter = (
         130e3 * d__meter / d_ex__meter
@@ -186,7 +188,7 @@ def variability(
     if plus20:
         mdvar_internal -= 20
 
-    sigma_S = 0.0 if plus20 else 5.0 + 3.0 * math.exp(-d_e__meter / D_SCALE__meter)
+    sigma_S = 0.0 if plus20 else 5.0 + 3.0 * c_exp(-d_e__meter / D_SCALE__meter)
 
     plus10 = mdvar_internal >= 10
     if plus10:
@@ -219,9 +221,9 @@ def variability(
         sigma_L = 10.0 * wn * delta_h_d__meter / (wn * delta_h_d__meter + 13.0)
     Y_L = sigma_L * z_L
 
-    q = math.log(0.133 * wn)
-    g_minus = _BFM1[ci] + _BFM2[ci] / (pow(_BFM3[ci] * q, 2) + 1.0)
-    g_plus = _BFP1[ci] + _BFP2[ci] / (pow(_BFP3[ci] * q, 2) + 1.0)
+    q = c_log(0.133 * wn)
+    g_minus = _BFM1[ci] + _BFM2[ci] / (sq(_BFM3[ci] * q) + 1.0)
+    g_plus = _BFP1[ci] + _BFP2[ci] / (sq(_BFP3[ci] * q) + 1.0)
 
     sigma_T_minus = (
         curve(_BSM1[ci], _BSM2[ci], _XSM1[ci], _XSM2[ci], _XSM3[ci], d_e__meter)
@@ -243,20 +245,20 @@ def variability(
         sigma_T = sigma_TD + tgtd / z_T
     Y_T = sigma_T * z_T
 
-    Y_S_temp = sigma_S**2 + Y_T**2 / (7.8 + z_S**2) + Y_L**2 / (24.0 + z_S**2)
+    Y_S_temp = sq(sigma_S) + sq(Y_T) / (7.8 + sq(z_S)) + sq(Y_L) / (24.0 + sq(z_S))
 
     if mdvar_internal == SINGLE_MESSAGE:
         Y_R = 0.0
-        Y_S = math.sqrt(sigma_T**2 + sigma_L**2 + Y_S_temp) * z_S
+        Y_S = c_sqrt(sq(sigma_T) + sq(sigma_L) + Y_S_temp) * z_S
     elif mdvar_internal == ACCIDENTAL:
         Y_R = Y_T
-        Y_S = math.sqrt(sigma_L**2 + Y_S_temp) * z_S
+        Y_S = c_sqrt(sq(sigma_L) + Y_S_temp) * z_S
     elif mdvar_internal == MOBILE:
-        Y_R = math.sqrt(sigma_T**2 + sigma_L**2) * z_T
-        Y_S = math.sqrt(Y_S_temp) * z_S
+        Y_R = c_sqrt(sq(sigma_T) + sq(sigma_L)) * z_T
+        Y_S = c_sqrt(Y_S_temp) * z_S
     else:
         Y_R = Y_T + Y_L
-        Y_S = math.sqrt(Y_S_temp) * z_S
+        Y_S = c_sqrt(Y_S_temp) * z_S
 
     result = A_ref__db - V_med__db - Y_R - Y_S
 

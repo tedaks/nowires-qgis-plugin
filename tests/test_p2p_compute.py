@@ -3,7 +3,7 @@
 # Licensed under the MIT License. See LICENSE.
 """Behavioral tests for p2p_compute: NaN handling and FSPL edge cases.
 
-Tests import and verify the actual plugin modules (nan_utils, itm.propagation)
+Tests import and verify the actual plugin modules (nan_utils, pyitm_ng.propagation)
 rather than reimplementing their logic inline.
 """
 
@@ -17,11 +17,11 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from itm.propagation import free_space_loss
 from nan_utils import interpolate_nan_array, interpolate_nan_elevations
 from NoWires.constants import ITM_LOSS_UPPER_BOUND
 from NoWires.p2p.analysis_params import P2PAnalysisParams
 from NoWires.radio import ITMResult
+from pyitm_ng.propagation import free_space_loss
 
 
 class TestNaNInterpolation:
@@ -74,13 +74,11 @@ class TestFSPLFromModule:
         result = free_space_loss(d__meter=1000.0, f__mhz=900.0)
         assert result > 0
 
-    def test_fspl_zero_distance_raises_value_error(self):
-        with pytest.raises(ValueError):
-            free_space_loss(d__meter=0.0, f__mhz=900.0)
+    def test_fspl_zero_distance_returns_negative_inf(self):
+        assert free_space_loss(d__meter=0.0, f__mhz=900.0) == float("-inf")
 
-    def test_fspl_zero_frequency_raises_value_error(self):
-        with pytest.raises(ValueError):
-            free_space_loss(d__meter=1000.0, f__mhz=0.0)
+    def test_fspl_zero_frequency_returns_negative_inf(self):
+        assert free_space_loss(d__meter=1000.0, f__mhz=0.0) == float("-inf")
 
     def test_fspl_uses_correct_constant(self):
         expected = 32.45 + 20.0 * math.log10(900.0) + 20.0 * math.log10(1.0)

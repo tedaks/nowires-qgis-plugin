@@ -4,7 +4,7 @@ Radio propagation analysis and terrain tools powered by NTIA's Irregular Terrain
 
 ## Status
 
-This repository contains the QGIS 4 plugin source for **NoWires** version 3.0.2.
+This repository contains the QGIS 4 plugin source for **NoWires** version 3.1.0.
 
 Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 SPDX-License-Identifier: MIT
@@ -178,7 +178,7 @@ layer and has no plans to add one.
 - `provider.py`: NoWires Processing provider registration
 - `nowires.py`: main plugin class and menu/toolbar actions
 - `benchmarks/`: synthetic runtime benchmarks
-- `itm/`: bundled ITM implementation
+- `pyitm_ng/`: bundled ITM implementation
 - `tests/`: regression and unit tests, including ITM reference-vector tests
 - `metadata.txt`: QGIS plugin metadata
 

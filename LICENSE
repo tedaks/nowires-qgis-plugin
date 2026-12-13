@@ -23,7 +23,7 @@ SOFTWARE.
 ---
 
 Bundled third-party components retain their own licenses; see NOTICE.md for
-full attribution. In particular, the files under itm/ are a US-Government
+full attribution. In particular, the files under pyitm_ng/ are a US-Government
 public-domain work (LicenseRef-NTIA-Software-Disclaimer) and are not covered
 by the MIT grant above.
 

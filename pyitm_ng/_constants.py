@@ -1,23 +1,16 @@
-# itm/_constants.py
-# SPDX-License-Identifier: LicenseRef-NTIA-Software-Disclaimer
-"""
-Derived from tedaks/pyitm, a Python port of NTIA's Irregular Terrain Model.
-Original work: Copyright NTIA and distributed under the NTIA Software
-Disclaimer / Release. This file has been modified from the original
-for plugin packaging and import-path adjustments. See NOTICE.md for
-attribution details.
-"""
-
+# pyitm_ng/_constants.py
+# SPDX-License-Identifier: MIT AND NTIA-PD
 from __future__ import annotations
 import math
 
 PI = 3.1415926535897932384
 SQRT2 = math.sqrt(2)
 THIRD = 1.0 / 3.0
-FSPL_CONSTANT = 32.45
-K_FACTOR = 4.0 / 3.0
 a_0__meter = 6370e3  # actual earth radius
+K_FACTOR = 4.0 / 3.0
 a_9000__meter = 9000e3  # reference radius for variability effective distance
+
+
 
 # Wavenumber denominator: wn = f_mhz / WN_DENOM  [Algorithm]
 WN_DENOM = 47.7
@@ -53,6 +46,13 @@ WARN__TX_HORIZON_DISTANCE_2 = 0x0800
 WARN__RX_HORIZON_DISTANCE_2 = 0x1000
 WARN__EXTREME_VARIABILITIES = 0x2000
 WARN__SURFACE_REFRACTIVITY = 0x4000
+# pyitm-ng only (not an NTIA bit; kept far above NTIA's 0x0001-0x4000 range): the
+# reference attenuation came out nan (in practice: the diffraction step broke down)
+# and, exactly as in the C++, MAX(A_ref, 0) turned it into 0 dB, so A__db is free-space
+# loss plus variability. A__db still matches the C++ bit for bit; this flag says not
+# to trust it.
+WARN__REFERENCE_ATTENUATION_NAN = 0x40000000
+PYITM_ONLY_WARNINGS = WARN__REFERENCE_ATTENUATION_NAN
 
 # Internal mode flags (not public)
 MODE__P2P = 0

@@ -95,7 +95,7 @@ saalos → P.833-9 §2.1 replacement removes `clutter_loss_saalos` and
 `clutter_loss_saalos_vec` from the public API and changes the default numeric
 output for the vegetation clutter category (removed symbols + default change →
 MAJOR). The k-factor N0 coupling (option 1) is bundled here if chosen; option 2
-(opt-in checkbox) is MINOR and targets v3.1.0+.
+(opt-in checkbox) is MINOR and targets v3.2.0+.
 
 ### Replace saalos vegetation model with ITU-R P.833-9 §2.1 (default change)  ✅ Shipped in v2.0.0
 
@@ -239,7 +239,7 @@ After Phase 0 and Phase 1 land (so no GPL-derived source remains):
 - Replace `SPDX-License-Identifier: MIT` → `MIT` in all remaining
   `.py` files (~380 minus deleted contour files)
 - Update the per-file copyright boilerplate to the MIT notice
-- **Do not touch** the 7 `itm/` files (`LicenseRef-NTIA-Software-Disclaimer`)
+- **Do not touch** the 7 `pyitm_ng/` files (`LicenseRef-NTIA-Software-Disclaimer`)
 - Flip SPDX headers in all `.md` docs and `metadata.txt`
 
 **Classification:** license header change with no code behaviour change → PATCH,
@@ -267,7 +267,7 @@ but bundled under the MAJOR bump.
 
 #### Phase 5 — Verification gate
 
-- `grep -rinE "GPL|GNU General Public|ContourLines" . | grep -v '.venv\|.ci-venv\|itm/'`
+- `grep -rinE "GPL|GNU General Public|ContourLines" . | grep -v '.venv\|.ci-venv\|pyitm_ng/'`
   → only intended historical mentions remain
 - No `import` of `dem_downloader` resolves to GPL-derived code
 - Provider loads 4 algorithms (no contour): ruff + mypy + import-linter green
@@ -299,7 +299,7 @@ single deliberate MAJOR release.
 PATCH-level bug fixes and UX improvements that can ship before MINOR features
 (dataclass migration, proxy auth). Per SemVer 2.0.0, the version must reflect
 the highest change level in the release; PATCH-only content ships as 3.0.x.
-When the first MINOR feature lands, the next release becomes 3.1.0.
+When the first MINOR feature lands, the next release becomes 3.2.0.
 
 ### Bug fixes (PATCH — bundled in this release)
 
@@ -439,10 +439,13 @@ No new runtime tests needed; typecheck is the gate.
 
 ---
 
-## v3.0.3 — PATCH: bundled `itm/` fidelity and attribution
+## v3.1.0 — MAJOR: bundled `pyitm_ng/` fidelity sync and rename ✅ Shipped 2026-12-13
 
-The bundled `itm/` package is a fork of [tedaks/pyitm](https://github.com/tedaks/pyitm)
-(pyitm-ng): its `itm/` package directory as of the 2026-04-19 upstream commits, before
+> ✅ Shipped 2026-12-13 — the bundle was rebased onto upstream `pyitm_ng/` 0.3.0 and
+> renamed `itm/` → `pyitm_ng/`. See CHANGELOG.md §[3.1.0].
+
+The bundled `pyitm_ng/` package is a fork of [tedaks/pyitm](https://github.com/tedaks/pyitm)
+(pyitm-ng): its `pyitm_ng/` package directory as of the 2026-04-19 upstream commits, before
 the Oct-2026 rename to `pyitm_ng/`, plus local plugin patches. Verified 2026-10-07
 against that upstream: 23 of the shared functions have diverged (4 `terrain`, 13
 `propagation`, 6 `variability`), and one local guard is measurably wrong against the
@@ -452,7 +455,7 @@ NTIA C++ reference. Bug fixes → PATCH.
 
 #### `smooth_earth_diffraction`: the `B_0` clamp is wrong for Vogler's `B_0 < 0`
 
-**Measured defect.** `itm/propagation.py:152` clamps
+**Measured defect.** `pyitm_ng/propagation.py:152` clamps
 `B_0 = [max(1.607 - K[i], 1e-12) for i in range(3)]`. Vogler's `1.607 - K < 0` is
 reachable on valid input (high antennas, small `|Z_g|` — the regime pyitm-ng documents
 as a legitimate C++ case, not an error). Clamping it to `1e-12` drives `x__km ≈ 0` and
@@ -460,7 +463,7 @@ inflates `A_se`. On a 3000-case random p2p differential the bundled copy differs
 pyitm-ng HEAD on 3 cases (max **+7.54 dB**), and the built NTIA/itm C++ reference
 (`183ad95`) sides with pyitm-ng on all three:
 
-| case | C++ reference | bundled `itm/` | pyitm-ng |
+| case | C++ reference | bundled `pyitm_ng/` | pyitm-ng |
 |------|---------------|----------------|----------|
 | 1185 | 127.5967 | 135.1334 | 127.5967 |
 | 1526 | 77.8117 | 78.5867 | 77.8117 |
@@ -486,14 +489,14 @@ regime asserts a value rather than finiteness.
 
 **Classification:** PATCH (correctness).
 
-#### Sync bundled `itm/` with pyitm-ng 0.3.x
+#### Sync bundled `pyitm_ng/` with pyitm-ng 0.3.x
 
 The copy is five months and ~20 upstream commits behind. Upstream has since landed the
 bit-exact-C++ layer (`pyitm_ng/_cfloat.py`: `c_log`/`c_log10`/`c_pow`/`sq`/`c_min`/`c_max`/
 `c_csqrt` and `ieee_div` at every division that can hit `0.0`), input validation for
 values the C++ turns into undefined behaviour, and the horizon-accumulation fix.
 
-Rebase `itm/` onto pyitm-ng 0.3.x and re-apply the plugin's deliberate deviations on
+Rebase `pyitm_ng/` onto pyitm-ng 0.3.x and re-apply the plugin's deliberate deviations on
 top, keeping only the ones that are wanted:
 
 - **`k_factor` parameter** on `smooth_earth_diffraction` / `longley_rice` (the plugin
@@ -518,11 +521,11 @@ chosen here governs the release.
 
 ### Licensing / attribution
 
-#### `itm/` is `MIT AND NTIA-PD`, not NTIA-PD alone
+#### `pyitm_ng/` is `MIT AND NTIA-PD`, not NTIA-PD alone
 
 pyitm-ng carries two notices: the Python port is MIT (© 2026 tedaks), the model,
 constants and reference data are NTIA-PD. `NOTICE.md` §2 and `LICENSE` currently
-describe `itm/` as US-Government public domain only, and the per-file headers carry
+describe `pyitm_ng/` as US-Government public domain only, and the per-file headers carry
 `SPDX-License-Identifier: LicenseRef-NTIA-Software-Disclaimer` — tedaks' MIT notice,
 which MIT requires be carried with copies or substantial portions, appears nowhere. The
 notice also names the upstream repositories but no revision, unlike pyitm-ng, which pins
@@ -530,13 +533,13 @@ notice also names the upstream repositories but no revision, unlike pyitm-ng, wh
 
 **Regression test:** extend `test_license_notice_contract.py` — NOTICE.md §2 declares
 `MIT AND NTIA-PD`, carries the MIT permission notice for the port, and names the upstream
-revision the copy came from; the `itm/` SPDX headers agree with that declaration.
+revision the copy came from; the `pyitm_ng/` SPDX headers agree with that declaration.
 
 **Classification:** PATCH (documentation and headers only; no runtime change).
 
 ---
 
-## v3.1.0 — MINOR: dataclass migration and proxy auth
+## v3.2.0 — MINOR: dataclass migration and proxy auth
 
 New public functionality (MINOR per SemVer 2.0.0 §7). These items cannot ship
 under a PATCH version because they add new processing parameters or change
@@ -548,7 +551,7 @@ public function signatures.
 
 **Priority: ship early in this release.** This migration is a prerequisite for
 the `run_p2p_analysis` and `compute_coverage` decompositions planned for later
-(v3.2.0 cleanups) — the 19-arg helper calls block meaningful slicing. It also
+(v3.3.0 cleanups) — the 19-arg helper calls block meaningful slicing. It also
 stands alone as a robustness win (call-site fragility).
 
 Two functions still take 19 positional/keyword arguments, well past the point
@@ -601,17 +604,17 @@ Adds new processing parameters → MINOR. One PR.
 
 ---
 
-## v3.2.0 — MINOR: decompositions, coverage UX, and P.530
+## v3.3.0 — MINOR: decompositions, coverage UX, and P.530
 
 Decompositions (pure refactor → PATCH) bundled with the P.530 feature (MINOR)
-and coverage/palette UX (MINOR). The decompositions depend on the v3.1.0
+and coverage/palette UX (MINOR). The decompositions depend on the v3.2.0
 dataclass migration landing first.
 
 ### Cleanups (PATCH — bundled in this release)
 
 #### Decompose `run_p2p_analysis` into pipeline stages
 
-**Depends on:** v3.1.0 dataclass migration (the 19-arg `_write_p2p_output_layers`
+**Depends on:** v3.2.0 dataclass migration (the 19-arg `_write_p2p_output_layers`
 call becomes a one-liner once `P2PAnalysisParams` is passed).
 
 `p2p/compute.py:86-260` is 174 lines of straight-line code that mixes nine
@@ -649,7 +652,7 @@ output. No new tests needed — decomposition preserves the public signature.
 
 #### Decompose `compute_coverage` into pipeline stages
 
-**Depends on:** v3.1.0 dataclass migration (the 30+ positional/keyword arguments
+**Depends on:** v3.2.0 dataclass migration (the 30+ positional/keyword arguments
 bundle into `CoverageAnalysisParams` first).
 
 **Affected by v2.0.0:** `_build_rx_ground_grid` (lines 37–65) is removed in the
@@ -786,7 +789,7 @@ keywords.
 
 ---
 
-## v3.3.0 — MINOR: best-server, export, antenna patterns, P.526 diffraction
+## v3.4.0 — MINOR: best-server, export, antenna patterns, P.526 diffraction
 
 Four high-impact features that share the "new algorithm + new output" pattern,
 plus a standards-grade P.526 diffraction diagnostic.
@@ -947,7 +950,7 @@ and unit-testable without a QGIS runtime.
 #### Diffraction-loss obstruction breakdown (diagnostic) per ITU-R P.526
 
 ITM already accounts for diffraction in the predicted loss via its internal
-knife-edge + smooth-earth (Vogler 3-radii) blend in `itm/propagation.py`, but
+knife-edge + smooth-earth (Vogler 3-radii) blend in `pyitm_ng/propagation.py`, but
 that model operates on **smoothed horizon geometry** — it does not identify
 individual terrain peaks. Pathloss, Radio Mobile, and professional RF-planning
 tools (Atoll, ICS Telecom) show the per-obstacle breakdown as a diagnostic
@@ -971,7 +974,7 @@ Deygout/Bullington/Epstein-Peterson heuristics — explanatory depth that does
 
 2. **Single knife-edge diffraction** — per-obstacle loss via `J(ν)` Fresnel
    integral (P.526 §3.1, Eq. 4-6), where ν = h × √(2/λ × (1/d₁ + 1/d₂)). The
-   ITM codebase already has `fresnel_integral()` in `itm/propagation.py:49`
+   ITM codebase already has `fresnel_integral()` in `pyitm_ng/propagation.py:49`
    (TN101 approximation); reuse or re-derive from the same Abramowitz & Stegun
    rational approximation that P.526 references.
 
@@ -1020,7 +1023,7 @@ Deygout/Bullington/Epstein-Peterson heuristics — explanatory depth that does
   `atan()` functions already available via `math` / `numpy`.
 
 **Classification:** additive report/chart content with no change to the ITM
-loss prediction → MINOR per AGENTS.md. Shipped in v3.3.0 alongside the other
+loss prediction → MINOR per AGENTS.md. Shipped in v3.4.0 alongside the other
 diagnostic/polish features.
 
 **Regression tests:**
@@ -1053,8 +1056,8 @@ item; the bottleneck addressed here is the per-pixel ITM loop, which remains.
 Coverage generation time is dominated by the per-pixel ITM computation, not by
 the QGIS plumbing. `radio_coverage/_executor.py` maps pixel chunks across a
 `ProcessPoolExecutor`; each task samples a terrain line and runs the pure-Python
-Longley–Rice port in `itm/` (`compute_itm_p2p` →
-`itm/propagation.py`, `itm/variability.py`, `itm/terrain.py`). The interpreted
+Longley–Rice port in `pyitm_ng/` (`compute_itm_p2p` →
+`pyitm_ng/propagation.py`, `pyitm_ng/variability.py`, `pyitm_ng/terrain.py`). The interpreted
 inner loop is the bottleneck; the surrounding multiprocessing, chunking
 (`_dynamic_chunk_size`), and shared-memory grid are already efficient.
 
@@ -1079,7 +1082,7 @@ fallback** so the plugin still loads where a compiled artifact isn't available
 machine — and gate the bundling/packaging decision in `release.yml` accordingly.
 
 **Option A — bind to the NTIA/itm C++ reference (fastest, most authoritative).** *(MINOR — new native build dependency, per-platform binary matrix, and golden-test re-baseline.)*
-The bundled `itm/` is a pure-Python port whose documented upstream is the NTIA
+The bundled `pyitm_ng/` is a pure-Python port whose documented upstream is the NTIA
 ITM C++ implementation (see `NOTICE.md`: NTIA/itm → tedaks/itm → tedaks/pyitm).
 That reference exposes a clean `extern "C"` ABI — `ITM_P2P_TLS(h_tx, h_rx,
 pfl[], climate, N_0, f__mhz, pol, epsilon, sigma, mdvar, time, location,
@@ -1121,7 +1124,7 @@ prebuilt-binary matrix** in `release.yml` (or an opt-in download), heavier than
 Option B. This adds a build dependency the project does not currently have.
 
 **Option B — mypyc-compile the existing Python port as-is (lowest effort, ~15%).**
-`itm/` compiles cleanly with zero source changes (verified: all 7 modules → `.so`,
+`pyitm_ng/` compiles cleanly with zero source changes (verified: all 7 modules → `.so`,
 bit-identical output), keeps one implementation (no FFI, no second language), and
 `mypyc` is already in the toolchain. But the **measured gain is only ~1.15×**
 (see baseline above) because the numpy-on-small-arrays hot spots are untouched,
@@ -1132,8 +1135,8 @@ is judged sufficient.
 
 **Option C — de-numpy the hot spots, then mypyc-compile (higher ceiling, no FFI).**
 The reason Option B caps at ~15% is numpy overhead on 101-element arrays. Rewrite
-the small-array hot functions — `compute_delta_h` (`itm/terrain.py:73`, ~23% of
-per-call time), `linear_least_squares_fit` (`itm/variability.py:83`),
+the small-array hot functions — `compute_delta_h` (`pyitm_ng/terrain.py:73`, ~23% of
+per-call time), `linear_least_squares_fit` (`pyitm_ng/variability.py:83`),
 `find_horizons`, `smooth_earth_diffraction` — as **pure scalar Python loops** over
 the profile (no `np.sum`/`np.dot`/`np.std` on tiny arrays). Interpreted, that may
 be a wash or slightly slower; **compiled with mypyc it is the sweet spot** — a
@@ -1186,8 +1189,8 @@ additive packaging and test-surface work, not a pure optimization.
 - **ITU-R P.1812 as an alternative point-to-area model** — a second propagation
   engine lets users cross-check ITM against the modern European
   terrestrial/broadcast model (30 MHz – 6 GHz, location-percentage based, widely
-  used for DTT planning). Would live beside `itm/` as an isolated
-  pure-computation package (same `import-linter` "no qgis" contract as `itm/`)
+  used for DTT planning). Would live beside `pyitm_ng/` as an isolated
+  pure-computation package (same `import-linter` "no qgis" contract as `pyitm_ng/`)
   and be selectable per algorithm. **Heavy:** P.1812 pulls in P.526 diffraction,
   clutter handling, and troposcatter — a substantial implementation effort.
   MINOR, but scope a full spec before committing.

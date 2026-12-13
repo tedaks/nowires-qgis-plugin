@@ -1,6 +1,6 @@
 [project]
 name = "nowires"
-version = "3.0.2"
+version = "3.1.0"
 description = "QGIS plugin for radio propagation analysis and terrain tools using ITM with Copernicus GLO-30 DEM"
 requires-python = ">=3.12"
 license = {text = "MIT"}
@@ -31,7 +31,7 @@ markers = [
 source = ["."]
 omit = [
     "tests/*",
-    "itm/*",
+    "pyitm_ng/*",
     "benchmarks/*",
     "scripts/*",
     "*/__pycache__/*",
@@ -42,7 +42,7 @@ show_missing = true
 fail_under = 60
 
 [tool.bumpversion]
-current_version = "3.0.2"
+current_version = "3.1.0"
 parse = "(?P<major>\\d+)\\.(?P<minor>\\d+)\\.(?P<patch>\\d+)"
 serialize = ["{major}.{minor}.{patch}"]
 commit = true
@@ -83,8 +83,8 @@ ignore = ["E402"]
 extend-select = ["B", "A", "RET", "PIE", "C4", "RUF100", "UP", "SIM", "I", "S", "TID", "E", "W"]
 
 [tool.ruff.lint.per-file-ignores]
-# Bundled pyitm-ng fork: kept close to upstream for rebasability (v3.0.3 roadmap).
-"itm/*.py" = ["B", "A", "RET", "PIE", "C4", "RUF100", "UP", "SIM", "I", "S", "E", "W", "TID"]
+# Bundled pyitm-ng fork (synced to upstream 0.3.0): kept close to upstream for rebasability.
+"pyitm_ng/*.py" = ["B", "A", "RET", "PIE", "C4", "RUF100", "UP", "SIM", "I", "S", "E", "W", "TID"]
 # Benchmarks are exempt project code (see AGENTS.md size-cap exclusions).
 "benchmarks/*.py" = ["B", "A", "RET", "PIE", "C4", "RUF100", "UP", "SIM", "I", "S", "E", "W", "TID"]
 # Asserts are idiomatic in tests; hardcoded temp paths are how tests isolate.

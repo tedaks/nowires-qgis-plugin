@@ -18,7 +18,7 @@ Coverage computation helpers built on the pure-Python ITM bridge.
 
 Provides a narrow wrapper for point-to-point loss calculations used by
 the coverage engine. The underlying propagation model remains in the
-bundled pure-Python itm package for reliability and maintainability.
+bundled pure-Python pyitm_ng package for reliability and maintainability.
 """
 
 import logging

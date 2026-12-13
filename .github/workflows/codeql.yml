@@ -37,9 +37,9 @@ jobs:
         uses: github/codeql-action/init@7211b7c8077ea37d8641b6271f6a365a22a5fbfa  # v4
         with:
           languages: ${{ matrix.language }}
-          # Bundled itm/ is third-party C-via-Python; exclude from analysis.
+          # Bundled pyitm_ng/ is third-party C-via-Python; exclude from analysis.
           paths-ignore: |
-            itm
+            pyitm_ng
             tests
             benchmarks
 

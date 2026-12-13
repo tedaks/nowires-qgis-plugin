@@ -10,17 +10,17 @@ Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 - Qt target: Qt 6 / PyQt 6 only; do not add Qt 5 compatibility shims
 - Language: Python
 - Raster/terrain source: Copernicus GLO-30
-- Propagation engine: bundled `itm/`
+- Propagation engine: bundled `pyitm_ng/`
 
 ## Source File Size Constraint
 
 All Python source files in this project must strictly adhere to a maximum of **300 lines** per file.
 
-- No `.py` file (excluding `tests/`, `itm/`, and `benchmarks/`) may exceed 300 lines (including blank lines and comments).
+- No `.py` file (excluding `tests/`, `pyitm_ng/`, and `benchmarks/`) may exceed 300 lines (including blank lines and comments).
 - If a module grows beyond 300 lines, refactor it by extracting responsibilities into new modules.
 - Prefer composition and delegation over inheritance — split large classes into focused helper modules.
 - Ruff line-length is set to 99; use it consistently to keep lines compact.
-- Before committing, verify: `find . -name '*.py' ! -path '*/tests/*' ! -path '*/itm/*' ! -path '*/benchmarks/*' ! -path '*/__pycache__/*' -exec wc -l {} + | awk '/total$/ {next} $1 > 300 {print}'` — must return zero files.
+- Before committing, verify: `find . -name '*.py' ! -path '*/tests/*' ! -path '*/pyitm_ng/*' ! -path '*/benchmarks/*' ! -path '*/__pycache__/*' -exec wc -l {} + | awk '/total$/ {next} $1 > 300 {print}'` — must return zero files.
 
 ## CI Pipeline
 
@@ -67,7 +67,7 @@ mypy . --config-file mypy.ini
 PYTHONPATH="$(pwd)" pytest -q -m "not benchmark and not qgis_integration and not gdal_integration" --cov
 
 # File-size enforcement
-find . -name '*.py' ! -path '*/tests/*' ! -path '*/itm/*' ! -path '*/benchmarks/*' ! -path '*/__pycache__/*' -exec wc -l {} + | awk '/total$/ {next} $1 > 300 {print}'
+find . -name '*.py' ! -path '*/tests/*' ! -path '*/pyitm_ng/*' ! -path '*/benchmarks/*' ! -path '*/__pycache__/*' -exec wc -l {} + | awk '/total$/ {next} $1 > 300 {print}'
 ```
 
 ## Integration Testing (Docker)

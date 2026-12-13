@@ -1,16 +1,12 @@
-# itm/__init__.py
-# SPDX-License-Identifier: LicenseRef-NTIA-Software-Disclaimer
+# pyitm_ng/__init__.py
+# SPDX-License-Identifier: MIT AND NTIA-PD
 """
 Pure-Python port of the ITS Irregular Terrain Model (ITM / Longley-Rice).
 
 Predicts terrestrial radiowave propagation loss for frequencies 20 MHz – 20 GHz.
-Public entry points: `predict_p2p` and `predict_area`.
+Public entry points: `predict_p2p`, `predict_area`, `predict_p2p_cr` and `predict_area_cr`.
 
-Derived from tedaks/pyitm, a Python port of NTIA's Irregular Terrain Model.
-Original work: Copyright NTIA and distributed under the NTIA Software
-Disclaimer / Release. This file has been modified from the original
-for plugin packaging and import-path adjustments. See NOTICE.md for
-attribution details.
+Derived from NTIA's Irregular Terrain Model (ITM). Copyright NTIA.
 """
 
 from .itm import predict_p2p, predict_area, predict_p2p_cr, predict_area_cr
@@ -26,7 +22,7 @@ from .models import (
     Warnings,
 )
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"  # single source: pyproject.toml reads this
 
 __all__ = [
     "predict_p2p",

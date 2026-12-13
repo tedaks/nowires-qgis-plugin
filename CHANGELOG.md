@@ -9,6 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-13
+
+### Correctness
+
+- Rebase the bundled ITM model onto upstream pyitm-ng 0.3.0 and adopt its C++-fidelity semantics: fix the `smooth_earth_diffraction` `B_0` clamp (up to +7.54 dB error in the affected diffraction regime), route every division through IEEE `ieee_div` (degenerate paths no longer raise `ZeroDivisionError`), and flag NaN reference attenuation with a dedicated warning bit.
+
+### Changed
+
+- **BREAKING:** Rename the bundled package `itm/` to `pyitm_ng/` (import path `NoWires.itm` → `NoWires.pyitm_ng`) to match upstream. Any external `from NoWires.itm` importer must switch to `NoWires.pyitm_ng`. Adds the `_cfloat.py` C-semantics helper module; the `k_factor` diffraction parameter is kept as a deliberate deviation (upstream hardcodes 4/3).
+- Update `NOTICE.md` §2 to record the dual `MIT (port) AND NTIA-PD (model)` license.
+
+### Robustness
+
+- Adopt upstream input validation: non-finite arguments and truncated PFLs are now rejected with `ValueError` instead of yielding undefined results.
+
 ## [3.0.2] - 2026-12-13
 
 ### Changed

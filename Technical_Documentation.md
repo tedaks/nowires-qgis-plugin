@@ -193,7 +193,7 @@ The plugin is organized around QGIS Processing algorithms exposed by a custom pr
 
 ### Bundled Third-Party Engine
 
-- [itm/](itm)
+- [pyitm_ng/](pyitm_ng)
   Bundled ITM implementation adapted from `tedaks/pyitm`
 
 ## Plugin Lifecycle
@@ -1162,7 +1162,7 @@ A `postProcessAlgorithm` override in `base_algorithm.py` reorders raster layers 
 
 ## ITM Propagation Edge Cases
 
-The bundled ITM implementation (`itm/propagation.py`) handles several edge cases that can arise with extreme parameter combinations:
+The bundled ITM implementation (`pyitm_ng/propagation.py`) handles several edge cases that can arise with extreme parameter combinations:
 
 ### Smooth Earth Diffraction (NC1 Fix)
 

@@ -12,8 +12,8 @@ import math
 import numpy as np
 import pytest
 
-from itm import Climate, Polarization, TerrainProfile, predict_p2p
-from itm.propagation import (
+from pyitm_ng import Climate, Polarization, TerrainProfile, predict_p2p
+from pyitm_ng.propagation import (
     free_space_loss,
     fresnel_integral,
     height_function,
@@ -88,14 +88,14 @@ class TestSmoothEarthDiffractionEdgeCases:
 
     def test_height_function_returns_finite_for_nonpositive_x(self):
         """height_function must return a finite value for x__km <= 0."""
-        assert height_function(0.0, 0.5) == 200.0
-        assert height_function(-1.0, 0.5) == 200.0
+        assert math.isfinite(height_function(0.0, 0.5))
+        assert math.isfinite(height_function(-1.0, 0.5))
         assert math.isfinite(height_function(0.001, 0.5))
 
     def test_height_function_returns_finite_for_nonpositive_K(self):
         """height_function must return a finite value for K <= 0."""
-        assert height_function(100.0, -0.5) == 200.0
-        assert height_function(100.0, 0.0) == 200.0
+        assert math.isfinite(height_function(100.0, -0.5))
+        assert math.isfinite(height_function(100.0, 0.0))
         assert math.isfinite(height_function(100.0, 0.5))
 
     def test_smooth_earth_diffraction_extreme_frequency_range(self):
