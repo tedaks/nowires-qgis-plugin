@@ -23,7 +23,7 @@ SPDX-License-Identifier: MIT
   - **Advanced clutter correction** — ITU-R P.2108-1 §3.1 height-gain terminal correction for rural categories (0.03–3 GHz); P.2108-1 §3.2 statistical clutter loss for suburban/urban (0.5–67 GHz); ITU-R P.833-9 §2.1 Am for vegetation. Suburban/urban categories use both §3.1 and §3.2 in the overlap band (0.5–3 GHz) and take the maximum. When the antenna is at or above the canopy height, the model gates the loss to zero for that terminal.
   - **Building entry loss (BEL)** — ITU-R P.2109-2 indoor penetration loss for the RX terminal, with traditional/thermally-efficient building types and elevation angle support. Enabled under advanced clutter settings.
   Reports include per-terminal clutter loss (`clutter_tx_db`, `clutter_rx_db`), canopy heights (`tx_cch_m`, `rx_cch_m`), `total_path_loss_db` breakdown, BEL (`bel_rx_db`), and combined total (`total_with_bel_db`). WorldCover 2020 tiles are auto-downloaded from the ESA AWS open data bucket when clutter is enabled and no raster is supplied; users can also provide a local raster.
-- **Reliability Outputs**: P2P and coverage reports now include fade-margin classes plus formal-or-fallback availability guidance.
+- **Reliability Outputs**: P2P and coverage reports include fade-margin classes plus heuristic availability guidance (a formal ITU-R P.530 calculation is planned but not yet implemented).
 - **Coverage Opacity Control**: Adjust the most recent coverage raster opacity from a live plugin dialog after the analysis finishes.
 
 ### Terrain Analysis
@@ -46,7 +46,7 @@ SPDX-License-Identifier: MIT
 
 NoWires does not maintain a Qt 5 compatibility layer. Source code uses QGIS 4 / Qt 6 APIs directly.
 
-No additional Python packages need to be installed. The ITM library ([tedaks/pyitm](https://github.com/tedaks/pyitm)) is bundled with this plugin.
+No additional Python packages need to be installed. The ITM library is bundled as `pyitm_ng/` (the `pyitm-ng` package, sourced from [tedaks/pyitm](https://github.com/tedaks/pyitm)).
 This plugin also adapts code from [tedaks/nowires](https://github.com/tedaks/nowires); see [NOTICE.md](NOTICE.md) for third-party attribution and license details.
 
 ### Developer requirements

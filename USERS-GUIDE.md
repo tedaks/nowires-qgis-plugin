@@ -7,7 +7,9 @@ SPDX-License-Identifier: MIT
 NoWires is a QGIS 4 plugin for:
 
 - point-to-point radio link analysis
+- batch point-to-point link analysis
 - coverage heatmap analysis
+- coverage comparison (delta raster) analysis
 
 This guide is for end users. It focuses on installation, setup, and basic workflows. For implementation details and engineering reference material, see [Technical_Documentation.md](Technical_Documentation.md).
 

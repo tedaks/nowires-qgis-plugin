@@ -1,4 +1,4 @@
-# NoWires Technical Documentation — v3.0.0
+# NoWires Technical Documentation — v3.1.0
 
 SPDX-License-Identifier: MIT
 
