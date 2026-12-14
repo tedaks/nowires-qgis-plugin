@@ -36,6 +36,416 @@ High-level summary only:
 
 ---
 
+## v3.1.1 — PATCH: audit remediation
+
+Source: full read-only audit of v3.1.0 on 2026-12-15. All items are PATCH-level
+unless explicitly marked. Grouped per the AGENTS.md release shape: security →
+resource leaks and lifecycle → correctness → robustness → test/CI/release →
+documentation. **Plan:** ship this PATCH before v3.2.0 feature work. Suggested
+PR sequence: (1) security and data integrity, (2) lifecycle and cache safety,
+(3) correctness, (4) robustness, (5) test/CI/release, (6) docs/scripts. Keep
+each PR focused and carry the specified regression test. Items marked
+“confirm first” were source-verified but not runtime-confirmed; decide the
+policy or reproduce before changing observable results.
+
+### Security and data integrity
+
+#### Harden the per-user DEM/WorldCover cache
+
+`get_temp_dir()`, `_ensure_dir()`, and `safe_create_dir()` trust the predictable
+`<tmp>/NoWires-<user>` path. On a shared Linux `/tmp`, a pre-created
+symlink/directory can survive the failed cleanup and become the cache; `.tmp`
+and `.sha256` writes follow symlinks. The default temp paths on macOS and
+Windows are generally per-user. Scope: local multi-user Linux, not
+network-reachable.
+
+- Validate owner/mode on any existing cache path. If unsafe, fall back to a
+  fresh private directory; prefer QGIS's per-user cache location.
+- Create temporary and sidecar files with `O_CREAT|O_EXCL|O_NOFOLLOW`; never
+  reuse an existing attacker-plantable `.tmp`.
+- Do not treat a sidecar checksum as trust when the cache directory itself is
+  not trusted.
+
+**Regression tests:**
+- `test_temp_cache_ownership.py` — non-current-uid directory, and the
+  symlink-to-directory case where `unlink` raises `PermissionError`; assert the
+  unsafe path is never returned.
+- `test_tile_tmp_symlink.py` — pre-create `*.tif.tmp` as a symlink; assert its
+  target is untouched and the download fails safely.
+
+#### Stop derived Fresnel line output from overwriting undeclared files
+
+`fresnel_lines_path` is derived as `<fresnel_poly_stem>_lines<ext>`, is not a
+declared QGIS output, and `write_fresnel_zone` removes any existing path.
+`remove_existing_ogr_dataset` also falls back to deleting shapefile sidecars
+and the path itself on a `RuntimeError`, even for non-shapefile outputs.
+
+- Write the derived line layer under a unique temporary name, or declare it as
+  an explicit output. Restrict destructive deletion to the matching OGR driver
+  and path; fail or rename on unexpected existing files.
+
+**Regression tests:**
+- `test_p2p_fresnel_lines_no_clobber.py` — pre-create `<stem>_lines.shp`,
+  `.dbf`, `.prj` and a sibling shapefile; assert they are untouched or the
+  operation refuses explicitly.
+
+### Resource leaks and lifecycle
+
+#### Fix QGIS layer-tree grouping and coverage layer-ID tracking
+
+Confirm first in a QGIS 4 integration test: the task lifecycle runs algorithm
+`postProcess` before destination layers are loaded and before layer
+post-processors run. Current code therefore creates empty layer groups, reads
+P2P post-processor IDs before they are assigned, and stores the ID of a
+throw-away validation `QgsRasterLayer` as `last_coverage_layer_id`; the real
+auto-loaded layer gets a new ID. Coverage also calls
+`QgsProject.writeEntry` from its `ALLOW_THREADING` worker code.
+
+- Move layer-ID capture and grouping into the layer post-processor or a queued
+  main-thread callback after the layers exist.
+- In `_on_coverage_loaded`, write the actual loaded coverage layer's ID; remove
+  the throw-away ID write. Move project metadata writes out of the worker; audit
+  the project-file-name read in `_project_or_temp_dir` and, if necessary,
+  restructure output-path selection so it does not touch `QgsProject` from the
+  worker.
+- Fix P2P's use of `_DestinationPostProcessor.layer_id` likewise.
+
+**Regression tests:**
+- `test_layer_tree_grouping.py` (`qgis_integration`) — run Coverage and P2P
+  through `QgsProcessingContext`; assert every loaded output is a child of the
+  expected action group.
+- `test_coverage_layer_identity.py` (`qgis_integration`) — after a run, resolve
+  `last_coverage_layer_id` to an existing layer and to the newest of two runs;
+  assert 3D resolution returns that layer.
+- `test_project_writes_on_main_thread.py` — assert project metadata writes do
+  not occur from the coverage worker path.
+
+#### Fix hidden dialog leaks and stale close handlers
+
+Opacity and pattern-preview dialogs are only hidden on close (`close()` without
+`WA_DeleteOnClose`), so repeated opens accumulate hidden children. The
+`destroyed` lambdas unconditionally null the current reference; whether an old
+dialog can fire after a replacement is confirmed first with a Qt test.
+
+- Use `WA_DeleteOnClose`/`deleteLater()`, guard `destroyed` callbacks by
+  identity, and close/delete dialogs on unload.
+
+**Regression tests:**
+- `test_dialog_lifecycle.py` — open/close each dialog twice; assert only one
+  live dialog remains and no hidden child accumulates.
+
+#### Make Clear DEM Cache safe and complete
+
+The clear action removes cache files without checking whether a project layer is
+using them. It also misses WorldCover merge directories created at
+`<cache>/worldcover/nowires_worldcover_*`, because the cache scanner only
+inspects the top-level directory and the two worldcover file patterns.
+
+- Skip entries referenced by any project layer's source, report skipped in-use
+  entries, and add a nested/recursive pattern for WorldCover merge directories.
+- Test on both POSIX (unlink) and Windows (open-file refusal) paths.
+
+**Regression tests:**
+- `test_cache_in_use_skip.py` — create a `QgsRasterLayer` on a cache file, call
+  `clear_dem_cache`, and assert the file and layer remain.
+- `test_worldcover_merge_cache_entries.py` — create a nested merge directory and
+  assert it is reported and cleared.
+
+### Correctness and model semantics
+
+#### Align advanced clutter frequency handling with documented validity
+
+- ITU-R P.2108-1 §3.1 is valid 0.03–3 GHz, and the repo dispatch table says
+  suburban/urban use it below 0.5 GHz. The code instead skips §3.1 below
+  0.5 GHz and returns 0 dB. It also clamps rural §3.1 above 3 GHz and returns a
+  nonzero loss, while the table says 0 dB.
+- Decide and document one policy for rural `>3 GHz`; preferred minimal fix is
+  to follow the table (suburban/urban `<0.5 GHz` uses §3.1; rural `>3 GHz`
+  returns 0). If clamping is intentional, update the table and tests instead.
+- For P.833, clamp/warn outside the 105.9–2117.5 MHz St. Petersburg validity
+  range in this PATCH; a high-frequency fit, if wanted later, is a separate
+  MINOR feature.
+- Update the existing low-band test that currently asserts 0 dB.
+
+**Regression tests:**
+- `test_clutter_advanced_dispatch.py` — at 400 MHz, suburban/urban height-gain
+  matches the scalar helper; at 10 GHz, rural loss follows the chosen policy.
+- `test_clutter_p833_validity.py` — 20 MHz and 10 GHz produce the documented
+  clamp/warning behavior (or the chosen fit).
+
+#### Fix antimeridian coverage export and summary
+
+`coverage_bounds()` returns wrapped west/east with `west > east`.
+`summarize_coverage_grid()` computes a negative longitude step and sweeps the
+long way around; `write_geotiff()` writes a negative x pixel width and an
+approximately 359°-wide raster. A direct 192×192 probe at TX lon 179.9 and
+50 km radius produced max summary distance of 19,911 km.
+
+- Keep bounds unwrapped (`east += 360` when `east < west`) for summary cell
+  centers and the GeoTIFF geotransform; normalize only at presentation
+  boundaries. If output must be split at ±180, write two rasters or a
+  documented dateline-aware product.
+
+**Regression tests:**
+- `test_coverage_antimeridian_output.py` — synthetic all-valid grid; assert
+  max distance is bounded by radius plus one cell and x pixel width is positive
+  with an east edge near 180.8°.
+
+#### Fix batch feature-height fallback
+
+`_features_to_points` is called with hardcoded defaults (10 m RX / 30 m TX) and
+always writes a concrete height; `_compute_single_link` only falls back to
+`params.tx_h`/`params.rx_h` when `height` is `None`. Layers without a `height`
+attribute therefore ignore the user's configured TX/RX heights.
+
+- Pass `None` (or the configured heights) as the extraction default so the
+  existing parameter fallback is reachable.
+
+**Regression tests:**
+- `test_batch_feature_height_fallback.py` — layer without `height`, non-default
+  TX/RX heights; assert extracted points use `None`/configured values.
+
+#### Fix Coverage Comparison parameter extraction and clutter inputs
+
+- `collect_panel_params` reads `STREET_WIDTH_M`, but the real registered keys
+  are `PANEL_A_STREET_WIDTH`/`PANEL_B_STREET_WIDTH`. QGIS treats a missing
+  definition as zero, which makes advanced P.2108 height-gain divide by zero on
+  the scalar path; the existing test repeats the wrong key.
+- When either panel enables clutter, Comparison always downloads and shares a
+  WorldCover grid, silently ignoring per-panel `CLUTTER_RASTER` inputs and
+  forcing a network dependency.
+
+- Read `STREET_WIDTH`; add the missing clutter/BEL keys to `_PANEL_KEYS` if
+  class attributes are expected. Decide whether per-panel rasters should be
+  honored or removed/disabled from the UI; do not silently override them.
+  Honoring the existing parameters is the preferred PATCH change; removing a
+  public parameter would be a breaking/MAJOR decision.
+
+**Regression tests:**
+- `test_comparison_parameter_name_contract.py` — every key read by
+  `collect_panel_params` exists in the algorithm's real `parameterDefinitions()`.
+- `test_comparison_manual_clutter_raster.py` — set a local raster and advanced
+  clutter; assert the raster is used and `ensure_clutter_grid_for_area` is not
+  called.
+
+#### Evaluate geodesic terrain-path sampling
+
+Terrain profiles, profile/Fresnel output coordinates, and coverage pixel paths
+interpolate lat/lon linearly while distances use great-circle haversine. A
+555 km link at 60°N is sampled around 10.5 km off the true great-circle ground
+track.
+
+- Confirm first whether linear sampling is an accepted approximation; if not,
+  sample great-circle positions and assign cumulative geodesic distances.
+  Measure the added coverage/profile cost.
+
+**Regression tests:**
+- `test_terrain_profile_great_circle.py` — same-latitude endpoints at 60°N,
+  10° longitude apart; assert the sampled midpoint latitude matches the
+  great-circle midpoint (~60.094°N).
+
+#### Use effective-earth elevation angle for vertical antenna gain
+
+Vertical gain currently uses `atan2(height difference, distance)` and ignores
+the effective-earth curvature term used by the Fresnel/ITM geometry. The missing
+angle is ~0.17° at 50 km and ~1.69° at 500 km, which matters for narrow vertical
+beams.
+
+- Confirm whether the current simplification is acceptable before changing
+  numeric results. If not, use the same effective-earth angle formula in TX/RX
+  gain evaluation for P2P, Batch, and Coverage.
+- Validate against a flat equal-height long-link test.
+
+**Regression tests:**
+- `test_antenna_vertical_gain_curvature.py` — flat equal-height long link
+  produces the expected nonzero opposite TX/RX elevation angles.
+
+#### Correct coverage run-summary values
+
+The message-bar summary reads `pct_above_sensitivity`, `tiles`, and
+`elapsed_s` from `summarize_coverage_grid()`, which returns none of those; every
+run reports 0% above sensitivity and `?` tiles. Use
+`report_payload["results"]["pct_above_sensitivity"]` and either implement or
+remove the tile/elapsed fields.
+
+**Regression tests:**
+- `test_coverage_run_summary.py` — generated `_run_summary["text"]` matches the
+  report payload percentage for a synthetic partially-covered grid.
+
+### Robustness
+
+#### Make cancellation clean in P2P, Coverage, and Comparison
+
+P2P has no `feedback.isCanceled()` checks and continues through ITM/output
+writing after a canceled DEM download. Coverage returns `None` for both
+cancellation and “no valid pixels”, then raises a cancellation exception; a
+no-pixels result is mislabeled and cancellation is reported as an error.
+Comparison does the same for panels.
+
+- Thread cancellation checks through P2P at major stages; distinguish
+  cancellation from no-result in Coverage; return `{}` on cancel in all
+  algorithms. Cancel during tile download should abort rather than clip/merge
+  partial tiles.
+
+**Regression tests:**
+- `test_p2p_cancel_no_outputs.py` — feedback becomes canceled after N polls;
+  assert no output files are written.
+- `test_coverage_cancel_returns_empty.py` — cancellation returns `{}` without
+  raising; no-pixels path produces its own feedback message.
+
+#### Fix the `tile_merge` ComputeStatistics timeout
+
+The timeout is raised inside `future.result`, but leaving the
+`with ThreadPoolExecutor(...)` block calls `shutdown(wait=True)`, so the
+30-second guard waits for the stuck GDAL call anyway.
+
+- Use a non-waiting shutdown/cancel path or GDAL progress callbacks.
+
+**Regression tests:**
+- `test_tile_merge_stats_timeout.py` — make `ComputeStatistics` sleep longer
+  than the timeout; assert `clip_and_merge_tiles` returns within a bounded
+  time rather than waiting for the thread.
+
+#### Reject non-finite antenna-pattern values and handle UTF-8 BOM
+
+`float()` accepts `nan`/`inf`, which propagate through gain into NaN results;
+opening with `utf-8` (not `utf-8-sig`) can drop the first numeric row of an
+Excel-exported CSV.
+
+- Require finite angles/gains and at least two numeric rows; open with
+  `utf-8-sig`.
+
+**Regression tests:**
+- `test_antenna_pattern_nonfinite.py` — NaN/Inf rows raise or are explicitly
+  skipped with a warning.
+- `test_antenna_pattern_bom.py` — BOM-prefixed CSV preserves its first row.
+
+#### Enforce per-tile download budget and validate Retry-After
+
+The wall-clock budget is checked only between attempts, not inside the read
+loop; a slow trickle can exceed it indefinitely. A huge/negative/infinite
+`Retry-After` can sleep unbounded or raise outside the retry handler.
+
+- Check the deadline in the streaming loop; clamp/validate `Retry-After` to the
+  remaining budget and handle malformed values with bounded backoff.
+
+**Regression tests:**
+- `test_tile_download_budget.py` — fake response crossing the budget aborts
+  and removes the temporary file.
+- `test_retry_after_validation.py` — `-1`, `inf`, and a huge value do not raise
+  or sleep unbounded.
+
+#### Keep progress monotonic
+
+Coverage starts at 20 and inner execution reports 0–80; Comparison sets 10
+before Panel A, lets it reach 80, then sets 45 before Panel B.
+
+- Map inner progress into each stage's allocated range and assert monotonic
+  updates.
+
+**Regression tests:**
+- `test_progress_monotonic.py` — fake feedback records `setProgress`; assert
+  non-decreasing values for Coverage and Comparison.
+
+### Tests, CI, and release engineering
+
+#### Close the QGIS/GDAL and Windows test gaps
+
+- Mark the QGIS-dependent tests in `test_batch_params.py` and
+  `test_comparison_add_params.py` with `qgis_integration`, and the GDAL-only
+  geometry tests in `test_tile_download_base_extended.py` with
+  `gdal_integration`; or run the full unit suite inside the QGIS container.
+  Otherwise those tests skip in the unit job and are never selected by the
+  marker-based integration job.
+- Replace `test_coverage_pool_extended.py`'s environment-dependent
+  `should_use_multiprocessing(os_name="nt") is False` assertion and the stale
+  source-grep Windows tests with behavioral tests that monkeypatch interpreter
+  discovery. Add a Windows unit-test job.
+
+**Regression tests:**
+- `test_ci_gate_markers.py` — meta-test fails if QGIS/GDAL-gated tests are
+  skipped in both jobs.
+- Parametrized Windows multiprocessing tests for helper-found/helper-absent.
+
+#### Gate manual releases on the requested tag
+
+On `workflow_dispatch`, the reusable `tests.yml`/`integration.yml` calls run at
+the caller ref (normally `main`), while the release job checks out `inputs.tag`.
+Add a `ref` input to the reusable workflows and pass the resolved tag, or drop
+`workflow_dispatch` and rely on tag pushes; alternatively fail unless the tested
+SHA equals the tag SHA.
+
+**Regression test:** workflow-lint/CI test that a dispatched tag differing from
+the branch commit causes tests/integration to check out the tag.
+
+#### Resolve the versioning, changelog, and SemVer contradictions
+
+- Choose one model: either require `[Unreleased]` entries per PR and determine
+  the metadata bump at release time, or make bumpversion/cut-release steps
+  explicit and keep `[Unreleased]` present. Update CONTRIBUTING/AGENTS and
+  `pyproject.toml` bumpversion replacement accordingly.
+- The `itm/` → `pyitm_ng/` rename is labeled BREAKING but shipped in 3.1.0.
+  If 3.1.0 is public, add a deprecated `NoWires.itm` compatibility shim in this
+  PATCH; otherwise plan the next breaking release as 4.0.0 rather than a minor.
+  Reconcile the Shipped summary's `v3.1.0 (MAJOR, ...)` label with the actual
+  version number as part of the same policy decision.
+
+**Regression tests:**
+- `test_itm_import_shim.py` — `from NoWires.itm import ...` works and emits the
+  deprecation warning.
+- CI dry-run of the documented contributor sequence; bumpversion dry-run
+  asserting `[Unreleased]` remains.
+
+#### Fix the version-check label re-fetch endpoint
+
+`version-check.yml` calls `/pulls/{n}/labels`; GitHub's documented label endpoint
+is `/issues/{n}/labels`. Confirm this against the GitHub REST docs, then switch
+endpoints, grant the needed read permission, and add `labeled`/`unlabeled` PR
+trigger types. The failure is currently hidden by `2>/dev/null || echo`, so
+late-applied labels do not affect reruns.
+
+**Regression test:** mocked API/workflow test asserting the current labels are
+read and the gate responds to label changes.
+
+### Documentation and scripts
+
+#### Clarify the N0-decouple semantics
+
+The UI label and user guide say the k preset affects “Fresnel display only”
+when decoupled, but k is still forwarded to ITM. The changelog describes
+decoupling as keeping N0 independent, not making k display-only.
+
+- Decide which is correct. If k still belongs in ITM, fix the label and both
+  docs; if display-only is intended, change propagation and document the
+  behavior change.
+
+**Regression tests:**
+- `test_decouple_n0_contract.py` — locks either unchanged ITM loss for
+  decoupled k values or the documented display-only behavior.
+
+#### Bring `Technical_Documentation.md` module paths current
+
+The shipped technical reference still lists `coverage/engine.py`,
+`coverage/compute.py`, `coverage/pool.py`, and `coverage_pool`, but the package
+is `radio_coverage/`. Replace the old paths and add a documentation-link check.
+
+**Regression test:**
+- `test_docs_module_paths.py` — assert referenced plugin module paths exist.
+
+#### Fix or retire `scripts/export_project.py`
+
+The script claims portable relative paths but adds an absolute raster path and
+writes the `.qgz` without setting relative-path storage. Copy the raster before
+layer creation and set `Paths/Absolute=False`, or remove the legacy script in
+favor of the v3.4.0 Export Portable Project feature.
+
+**Regression test:**
+- `test_export_project_relative_paths.py` — open the generated `.qgz` and
+  assert the raster source is relative and portable; reuse the planned test
+  from v3.4.0.
+
+---
+
 ## v3.2.0 — MINOR: dataclass migration and proxy auth
 
 New public functionality (MINOR per SemVer 2.0.0 §7). These items cannot ship
