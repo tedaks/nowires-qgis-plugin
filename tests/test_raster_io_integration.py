@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Integration tests for raster_io.py with real GDAL runtime."""
@@ -11,8 +10,9 @@ import numpy as np
 import pytest
 
 try:
-    from osgeo import gdal
     from unittest.mock import MagicMock
+
+    from osgeo import gdal
     _HAS_REAL_GDAL = not isinstance(sys.modules.get("osgeo.gdal", gdal), MagicMock)
 except (ImportError, AttributeError):
     _HAS_REAL_GDAL = False
@@ -54,8 +54,7 @@ class TestWriteGeotiffIntegration:
             del ds
 
     def test_write_geotiff_handles_nodata(self):
-        from NoWires.raster_io import write_geotiff
-        from NoWires.raster_io import grid_to_raster_array
+        from NoWires.raster_io import grid_to_raster_array, write_geotiff
         with tempfile.TemporaryDirectory() as tmpdir:
             path = os.path.join(tmpdir, "test_nodata.tif")
             grid = np.full((4, 4), float("nan"), dtype=np.float64)

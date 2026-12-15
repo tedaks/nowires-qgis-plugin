@@ -52,7 +52,7 @@ def clip_and_merge_tiles(
     try:
         ds = shp_driver.CreateDataSource(aoi_shp)
         if ds is None:
-            raise RuntimeError("Failed to create dataset at {}".format(aoi_shp))
+            raise RuntimeError(f"Failed to create dataset at {aoi_shp}")
         srs = osr.SpatialReference()
         srs.ImportFromEPSG(4326)
         srs.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
@@ -117,7 +117,7 @@ def clip_and_merge_tiles(
 
     merged_path = os.path.join(temp_dir, merge_filename)
     if feedback:
-        feedback.pushInfo("Merging {} clipped tiles".format(len(clipped)))
+        feedback.pushInfo(f"Merging {len(clipped)} clipped tiles")
     result = gdal.Warp(
         merged_path, clipped, dstNodata=nodata_value, format=GDAL_DRIVER_NAME,
         creationOptions=["COMPRESS=LZW", "TILED=YES"],

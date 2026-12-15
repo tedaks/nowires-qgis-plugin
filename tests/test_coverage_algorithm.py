@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Tests for algorithm/coverage.py targeting missed coverage lines.
@@ -13,10 +12,9 @@ from unittest import mock
 
 import numpy as np
 import pytest
-
 from qgis.core import QgsProcessingContext, QgsProcessingFeedback
 
-from NoWires.algorithm.coverage import _build_clutter_context, CoverageAlgorithm
+from NoWires.algorithm.coverage import CoverageAlgorithm, _build_clutter_context
 from NoWires.clutter.context import TerminalClutterLosses
 from NoWires.radio_coverage.analysis_params import CoverageAnalysisParams
 

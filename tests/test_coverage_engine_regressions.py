@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -12,7 +11,6 @@ import types
 from unittest.mock import MagicMock
 
 import numpy as np
-
 
 PLUGIN_DIR = os.path.join(os.path.dirname(__file__), "..")
 ENGINE_SOURCE = os.path.join(PLUGIN_DIR, "radio_coverage/engine.py")

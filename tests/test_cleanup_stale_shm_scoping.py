@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -62,14 +61,14 @@ def _dead_pid():
 class TestPidScoping:
     def test_live_pid_entry_is_preserved(self, helper, fake_shm):
         live_pid = os.getpid()
-        target = fake_shm / "nowires_dem_{}_abcdef123".format(live_pid)
+        target = fake_shm / f"nowires_dem_{live_pid}_abcdef123"
         _touch(target)
         helper(str(fake_shm), os.geteuid())
         assert target.exists(), "entry for live PID must survive cleanup"
 
     def test_dead_pid_entry_is_unlinked(self, helper, fake_shm):
         dead_pid = _dead_pid()
-        target = fake_shm / "nowires_dem_{}_abcdef123".format(dead_pid)
+        target = fake_shm / f"nowires_dem_{dead_pid}_abcdef123"
         _touch(target)
         helper(str(fake_shm), os.geteuid())
         assert not target.exists(), "stale entry for dead PID must be removed"
@@ -79,7 +78,7 @@ class TestUidScoping:
     def test_mismatched_uid_entry_is_preserved(self, helper, fake_shm):
         """When my_uid != st_uid, never unlink even if PID is dead."""
         dead_pid = _dead_pid()
-        target = fake_shm / "nowires_dem_{}_abcdef123".format(dead_pid)
+        target = fake_shm / f"nowires_dem_{dead_pid}_abcdef123"
         _touch(target)
         # Pretend the file belongs to a different user by passing a bogus my_uid.
         other_uid = os.geteuid() + 1

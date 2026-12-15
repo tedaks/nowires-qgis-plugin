@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -23,11 +22,10 @@
 
 import importlib
 import logging
-
 import os
 
-from qgis.PyQt.QtGui import QIcon
 from qgis.core import QgsProcessingProvider
+from qgis.PyQt.QtGui import QIcon
 
 logger = logging.getLogger(__name__)
 
@@ -51,15 +49,14 @@ class NoWiresProvider(QgsProcessingProvider):
     def loadAlgorithms(self):
         for module_name, class_name in _ALGORITHM_CLASSES:
             try:
-                mod = importlib.import_module(".{}".format(module_name), __package__)
+                mod = importlib.import_module(f".{module_name}", __package__)
                 cls = getattr(mod, class_name)
                 self.addAlgorithm(cls())
             except Exception as exc:
                 logger.exception("Failed to load algorithm %s.%s", module_name, class_name)
                 from qgis.core import QgsMessageLog
                 QgsMessageLog.logMessage(
-                    "NoWires: algorithm {}.{} failed to load: {}".format(
-                        module_name, class_name, exc),
+                    f"NoWires: algorithm {module_name}.{class_name} failed to load: {exc}",
                     "NoWires")
 
     def id(self):

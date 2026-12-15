@@ -1,16 +1,17 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
 """Verify raster style functions produce correct renderers on real QGIS raster layers."""
 
 import os
-import pytest
+
 import numpy as np
+import pytest
 
 try:
     from qgis.core import (
-        QgsRasterLayer, QgsColorRampShader,
+        QgsColorRampShader,
+        QgsRasterLayer,
         QgsSingleBandPseudoColorRenderer,
     )
     _HAS_QGIS = bool(os.environ.get("QGIS_PREFIX_PATH"))
@@ -59,7 +60,7 @@ class TestCoverageStyleRoundtrip:
         assert func.colorRampType() == QgsColorRampShader.Discrete
 
     def test_coverage_style_ramp_items_match_signal_levels(self, qgis_app, tmp_path):
-        from NoWires.radio_coverage.palette import apply_coverage_style, SIGNAL_LEVELS
+        from NoWires.radio_coverage.palette import SIGNAL_LEVELS, apply_coverage_style
         tif = str(tmp_path / "coverage_ramp.tif")
         grid = np.full((20, 20), -70.0, dtype=np.float32)
         _make_geotiff(tif, grid, 47.0, 47.1, 8.0, 8.1)
@@ -71,7 +72,7 @@ class TestCoverageStyleRoundtrip:
         func = shader.rasterShaderFunction()
         items = func.colorRampItemList()
         assert len(items) >= len(SIGNAL_LEVELS), \
-            "Expected >= {} ramp items, got {}".format(len(SIGNAL_LEVELS), len(items))
+            f"Expected >= {len(SIGNAL_LEVELS)} ramp items, got {len(items)}"
 
 
 class TestDeltaStyleRoundtrip:

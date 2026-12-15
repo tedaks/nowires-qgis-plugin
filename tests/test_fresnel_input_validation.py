@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -10,7 +9,7 @@ did not validate k_factor (zero caused silent inf/nan arrays).
 """
 import numpy as np
 
-from fresnel import fresnel_radius, fresnel_profile_analysis, earth_bulge
+from fresnel import earth_bulge, fresnel_profile_analysis, fresnel_radius
 
 
 class TestFresnelRadiusFmhzGuard:

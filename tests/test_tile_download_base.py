@@ -1,12 +1,11 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
 """Unit tests for shared tile download/cache behavior."""
 
+import hashlib
 import re
 import urllib.error
-import hashlib
 
 import tile_download_base as tdb
 

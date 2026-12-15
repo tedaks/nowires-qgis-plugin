@@ -22,7 +22,7 @@ CLIMATE_NAMES = {
     6: "Maritime Temperate (sea)",
 }
 
-# Order matches itm.models.Climate enum:
+# Order matches pyitm_ng.models.Climate enum:
 # EQUATORIAL, CONTINENTAL_SUBTROPICAL, MARITIME_SUBTROPICAL,
 # DESERT, CONTINENTAL_TEMPERATE, MARITIME_TEMPERATE_LAND, MARITIME_TEMPERATE_SEA
 CLIMATE_OPTIONS = list(CLIMATE_NAMES.values())

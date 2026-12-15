@@ -1,12 +1,10 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
 """Regression tests for provider and menu wiring."""
 
-import os
 import configparser
-
+import os
 
 PLUGIN_DIR = os.path.join(os.path.dirname(__file__), "..")
 PROVIDER_SOURCE = os.path.join(PLUGIN_DIR, "provider.py")
@@ -16,7 +14,7 @@ METADATA_SOURCE = os.path.join(PLUGIN_DIR, "metadata.txt")
 
 
 def _text(path):
-    with open(path, "r", encoding="utf-8") as handle:
+    with open(path, encoding="utf-8") as handle:
         return handle.read()
 
 

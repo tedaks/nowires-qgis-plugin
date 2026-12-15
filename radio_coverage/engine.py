@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 
@@ -8,16 +7,24 @@ import numpy as np
 
 from NoWires.antenna import antenna_config_from_values
 from NoWires.clutter import compute_terminal_clutter_losses
-from NoWires.clutter.context import ClutterLossContext, build_initial_clutter_context, ClutterModel, BuildingType  # noqa: F401
-from NoWires.radio_coverage.pool import (  # noqa: F401
-    CoverageResult, log_coverage_failures, should_use_multiprocessing,
-    _itm_worker, _make_shared_grid,
+from NoWires.clutter.context import (  # noqa: F401
+    BuildingType,
+    ClutterLossContext,
+    ClutterModel,
+    build_initial_clutter_context,
 )
-from NoWires.radio_coverage._executor import execute_coverage_tasks
-from NoWires.radio_coverage.tasks import _coverage_axis_centers, build_coverage_tasks
-from NoWires.geo_bounds import coverage_bounds
 from NoWires.constants import BYTES_PER_MEBIBYTE
-from NoWires.defaults import DEFAULT_N0, DEFAULT_EPSILON, DEFAULT_SIGMA
+from NoWires.defaults import DEFAULT_EPSILON, DEFAULT_N0, DEFAULT_SIGMA
+from NoWires.geo_bounds import coverage_bounds
+from NoWires.radio_coverage._executor import execute_coverage_tasks
+from NoWires.radio_coverage.pool import (  # noqa: F401
+    CoverageResult,
+    _itm_worker,
+    _make_shared_grid,
+    log_coverage_failures,
+    should_use_multiprocessing,
+)
+from NoWires.radio_coverage.tasks import _coverage_axis_centers, build_coverage_tasks
 
 logger = logging.getLogger(__name__)
 
@@ -74,7 +81,8 @@ def compute_coverage(
     rx_clutter_override=None, tx_clutter_loss_db=None, clutter_context=None,
     feedback=None, clutter_model: ClutterModel = "simple", cch_override_m=None,
     clutter_percentile=50.0, street_width_m=27.0,
-    bel_enabled=False, bel_building_type: BuildingType = "traditional", bel_elevation_angle_deg=0.0,
+    bel_enabled=False, bel_building_type: BuildingType = "traditional",
+    bel_elevation_angle_deg=0.0,
 ):
     radius_m = radius_km * 1000.0
     min_lat, max_lat, min_lon, max_lon = coverage_bounds(tx_lat, tx_lon, radius_km)
@@ -101,13 +109,12 @@ def compute_coverage(
         clutter_enabled, clutter_grid, tx_clutter_override,
         rx_clutter_override, clutter_context,
     )
-    if clutter_enabled and clutter_model == "simple" and feedback:
-        if clutter_percentile != 50.0:
-            feedback.pushWarning(
-                "CLUTTER_PERCENTILE=%.1f in simple mode only affects BEL; "
-                "core clutter loss uses fixed category values. "
-                "Use Advanced clutter model for full percentile modulation."
-                % clutter_percentile)
+    if (clutter_enabled and clutter_model == "simple" and feedback
+            and clutter_percentile != 50.0):
+        feedback.pushWarning(
+            f"CLUTTER_PERCENTILE={clutter_percentile:.1f} in simple mode only affects BEL; "
+            "core clutter loss uses fixed category values. "
+            "Use Advanced clutter model for full percentile modulation.")
     tasks = build_coverage_tasks(
         tx_lat, tx_lon, radius_m, grid_size, profile_step_m, max_profile_pts,
         tx_h_m, rx_h_m, climate, N0, f_mhz, polarization, epsilon, sigma,
@@ -127,16 +134,18 @@ def compute_coverage(
         return None
 
     gs, nan32 = (grid_size, grid_size), np.float32(np.nan)
-    prx_grid, loss_grid = np.full(gs, nan32, dtype=np.float32), np.full(gs, nan32, dtype=np.float32)
+    prx_grid = np.full(gs, nan32, dtype=np.float32)
+    loss_grid = np.full(gs, nan32, dtype=np.float32)
     itm_loss_grid = np.full(gs, nan32, dtype=np.float32)
-    clutter_loss_grid, clutter_rx_db_grid = np.full(gs, nan32, dtype=np.float32), np.full(gs, nan32, dtype=np.float32)
+    clutter_loss_grid = np.full(gs, nan32, dtype=np.float32)
+    clutter_rx_db_grid = np.full(gs, nan32, dtype=np.float32)
     bel_rx_db_grid = np.full(gs, nan32, dtype=np.float32)
     grid_meta = elev_grid.grid_meta_dict()
     grid_meta["tx_lat"] = tx_lat
     grid_meta["tx_lon"] = tx_lon
 
     if feedback:
-        feedback.pushInfo("Computing {} pixel tasks...".format(len(tasks)))
+        feedback.pushInfo(f"Computing {len(tasks)} pixel tasks...")
 
     grid_data = elev_grid.data
     logger.info(
@@ -154,8 +163,9 @@ def compute_coverage(
 
     total = len(tasks)
     if feedback:
-        feedback.pushInfo("Coverage: {}/{} pixels computed ({} failed)".format(
-            total - pixels_failed, total, pixels_failed))
+        feedback.pushInfo(
+            f"Coverage: {total - pixels_failed}/{total} pixels computed "
+            f"({pixels_failed} failed)")
 
     log_coverage_failures(pixels_failed, total)
 

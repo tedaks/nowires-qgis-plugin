@@ -1,6 +1,6 @@
 [project]
 name = "nowires"
-version = "3.0.1"
+version = "3.1.0"
 description = "QGIS plugin for radio propagation analysis and terrain tools using ITM with Copernicus GLO-30 DEM"
 requires-python = ">=3.12"
 license = {text = "MIT"}
@@ -31,7 +31,7 @@ markers = [
 source = ["."]
 omit = [
     "tests/*",
-    "itm/*",
+    "pyitm_ng/*",
     "benchmarks/*",
     "scripts/*",
     "*/__pycache__/*",
@@ -42,7 +42,7 @@ show_missing = true
 fail_under = 60
 
 [tool.bumpversion]
-current_version = "3.0.1"
+current_version = "3.1.0"
 parse = "(?P<major>\\d+)\\.(?P<minor>\\d+)\\.(?P<patch>\\d+)"
 serialize = ["{major}.{minor}.{patch}"]
 commit = true
@@ -58,7 +58,7 @@ replace = "version={new_version}"
 [[tool.bumpversion.files]]
 filename = "CHANGELOG.md"
 search = "## [Unreleased]"
-replace = "## [{new_version}] - {now:%Y-%m-%d}"
+replace = "## [Unreleased]\n\n## [{new_version}] - {now:%Y-%m-%d}"
 
 [[tool.bumpversion.files]]
 filename = "metadata.txt"
@@ -80,3 +80,22 @@ line-length = 99
 
 [tool.ruff.lint]
 ignore = ["E402"]
+extend-select = ["B", "A", "RET", "PIE", "C4", "RUF100", "UP", "SIM", "I", "S", "TID", "E", "W"]
+
+[tool.ruff.lint.per-file-ignores]
+# Bundled pyitm-ng fork (synced to upstream 0.3.0): kept close to upstream for rebasability.
+"pyitm_ng/*.py" = ["B", "A", "RET", "PIE", "C4", "RUF100", "UP", "SIM", "I", "S", "E", "W", "TID"]
+# Benchmarks are exempt project code (see AGENTS.md size-cap exclusions).
+"benchmarks/*.py" = ["B", "A", "RET", "PIE", "C4", "RUF100", "UP", "SIM", "I", "S", "E", "W", "TID"]
+# Asserts are idiomatic in tests; hardcoded temp paths are how tests isolate.
+"tests/*.py" = ["S101", "S108"]
+# One-off demo/tooling scripts intentionally use fixed cache/output paths.
+"scripts/*.py" = ["S108"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["NoWires", "tests"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+# AGENTS.md: every module uses absolute `from NoWires.*` imports; the package
+# slug is load-bearing, so relative imports must never creep back in.
+ban-relative-imports = "all"

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -20,6 +19,7 @@ File-system utilities for safe directory creation and path handling.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import stat
@@ -60,10 +60,8 @@ def safe_create_dir(target):
     if not os.path.isdir(target):
         parent = os.path.dirname(target)
         tmp = tempfile.mkdtemp(dir=parent)
-        try:
+        with contextlib.suppress(OSError):
             os.chmod(tmp, DIR_PERMISSIONS)
-        except OSError:
-            pass
         try:
             os.rename(tmp, target)
         except OSError:

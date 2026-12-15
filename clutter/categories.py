@@ -128,6 +128,19 @@ def remap_simple_category(category: str) -> str:
     return SIMPLE_MODE_REMAP.get(category, category)
 
 
+def clutter_loss_db(category: str, frequency_mhz: float) -> float:
+    """Legacy simple-mode clutter loss in dB for a category.
+
+    Lives here (a leaf module) so advanced.py can import it without a package
+    cycle: clutter/__init__ imports advanced, so advanced must not import the
+    package root back at module level. frequency_mhz is accepted for signature
+    compatibility and currently unused.
+    """
+    del frequency_mhz
+    remapped = remap_simple_category(category)
+    return LEGACY_CLUTTER_LOSS_DB.get(remapped, 0.0)
+
+
 _LEGACY_CAT_IDX = {k: i for i, k in enumerate(LEGACY_CLUTTER_CATEGORIES)}
 _LEGACY_CLUTTER_LOSS_ARRAY = np.array([
     LEGACY_CLUTTER_LOSS_DB["open"],

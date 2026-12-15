@@ -1,7 +1,6 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
 
 import numpy as np
 
@@ -17,11 +16,11 @@ def _make_params():
 
 
 def _make_tx_def():
-    return dict(lat=14.5, lon=121.0, height=10.0)
+    return {"lat": 14.5, "lon": 121.0, "height": 10.0}
 
 
 def _make_rx_def():
-    return dict(lat=14.501, lon=121.001, height=2.0)
+    return {"lat": 14.501, "lon": 121.001, "height": 2.0}
 
 
 def test_compute_single_link_returns_none_on_failed_itm():

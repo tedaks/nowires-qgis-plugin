@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Regression test: TempDirManager.__del__ must not raise on uninitialized instance."""
@@ -11,8 +10,9 @@ def test_temp_manager_del_without_init():
     obj = TempDirManager.__new__(TempDirManager)
     try:
         obj.__del__()
-    except AttributeError:
-        assert False, "TempDirManager.__del__ must not raise on uninitialized instance"
+    except AttributeError as exc:
+        raise AssertionError(
+            "TempDirManager.__del__ must not raise on uninitialized instance") from exc
 
 
 def test_temp_manager_del_after_partial_init():
@@ -23,5 +23,5 @@ def test_temp_manager_del_after_partial_init():
     obj._dirs = []
     try:
         obj.__del__()
-    except AttributeError:
-        assert False, "TempDirManager.__del__ must not raise with partial init"
+    except AttributeError as exc:
+        raise AssertionError("TempDirManager.__del__ must not raise with partial init") from exc

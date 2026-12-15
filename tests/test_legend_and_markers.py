@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Tests for radio_coverage/legend.py (show_coverage_legend) and report/markers.py
@@ -14,8 +13,9 @@ import pytest
 
 # --- GDAL detection (mirrors test_report_markers.py) ---
 try:
-    from osgeo import ogr
     from unittest.mock import MagicMock
+
+    from osgeo import ogr
 
     _IS_OSGEO_MOCK = isinstance(ogr, MagicMock)
     _REAL_GDAL = not _IS_OSGEO_MOCK

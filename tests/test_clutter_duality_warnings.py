@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Regression test: simple-mode clutter warnings must be accurate per v1.6.6."""
 
 import os
-
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _ENGINE_PATH = os.path.join(_HERE, "..", "radio_coverage", "engine.py")

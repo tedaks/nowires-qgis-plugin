@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
-from radio_coverage.result_dispatch import WorkerError, apply_batch_results
 import numpy as np
+
+from radio_coverage.result_dispatch import WorkerError, apply_batch_results
 
 
 def test_worker_error_is_dataclass():
@@ -13,7 +14,7 @@ def test_worker_error_frozen():
     we = WorkerError("boom")
     try:
         we.message = "changed"
-        assert False, "Should be frozen"
+        raise AssertionError("Should be frozen")
     except AttributeError:
         pass
 

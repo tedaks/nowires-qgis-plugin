@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Tests for coverage pool close/unlink/fallback paths."""
@@ -9,9 +8,9 @@ import numpy as np
 
 from NoWires.radio_coverage.pool import (
     _final_cov_pool,
+    _get_max_workers,
     _make_shared_grid,
     _release_shared_memory,
-    _get_max_workers,
 )
 
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Extended tests for clutter/grid.py and clutter/advanced.py.
@@ -21,8 +20,9 @@ from NoWires.clutter.grid import LandCoverGrid
 
 def _has_real_gdal():
     try:
-        from osgeo import gdal
         from unittest.mock import MagicMock
+
+        from osgeo import gdal
         return not isinstance(gdal, MagicMock)
     except ImportError:
         return False

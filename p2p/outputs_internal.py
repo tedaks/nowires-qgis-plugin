@@ -5,9 +5,9 @@
 import os
 
 from NoWires.p2p.analysis_params import P2PAnalysisParams
-from NoWires.report.export import write_report_csv, write_report_json, write_report_html
+from NoWires.p2p.outputs import write_fresnel_zone, write_profile_line
+from NoWires.report.export import write_report_csv, write_report_html, write_report_json
 from NoWires.report.markers import write_p2p_marker_layer
-from NoWires.p2p.outputs import write_profile_line, write_fresnel_zone
 
 
 def _write_p2p_output_layers(srs, paths, params: P2PAnalysisParams,
@@ -23,7 +23,7 @@ def _write_p2p_output_layers(srs, paths, params: P2PAnalysisParams,
     markers_path = (
         paths["markers_dest"] or os.path.join(paths["temp_dir"], "p2p_markers.shp"))
     _poly_root, _poly_ext = os.path.splitext(fresnel_poly_path)
-    fresnel_lines_path = "{}_lines{}".format(_poly_root, _poly_ext)
+    fresnel_lines_path = f"{_poly_root}_lines{_poly_ext}"
     write_fresnel_zone(fresnel_poly_path, fresnel_lines_path, srs,
         params.tx_lat, params.tx_lon, params.rx_lat, params.rx_lon,
         dist_arr, terrain_bulge, los_h, fresnel_r, dist_m)

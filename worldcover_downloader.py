@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -27,6 +26,7 @@ See NOTICE.md for full attribution and licence details.
 
 from __future__ import annotations
 
+import getpass
 import logging
 import math
 import os
@@ -34,13 +34,10 @@ import re
 import ssl
 import tempfile
 import urllib.request
-import getpass
 from typing import Any
 
-
-
-from NoWires.fs_utils import safe_create_dir
 from NoWires.constants import DIR_PERMISSIONS
+from NoWires.fs_utils import safe_create_dir
 from NoWires.geo_bounds import longitude_intervals
 from NoWires.tile_download_base import download_tile_with_retry
 from NoWires.tile_merge import clip_and_merge_tiles
@@ -75,15 +72,15 @@ def worldcover_tile_id(lat, lon):
     snapped_lon = math.floor(lon / WORLDCOVER_TILE_SIZE_DEG) * WORLDCOVER_TILE_SIZE_DEG
     ns = "N" if snapped_lat >= 0 else "S"
     ew = "E" if snapped_lon >= 0 else "W"
-    return "{}{:02d}{}{:03d}".format(ns, abs(snapped_lat), ew, abs(snapped_lon))
+    return f"{ns}{abs(snapped_lat):02d}{ew}{abs(snapped_lon):03d}"
 
 
 def worldcover_tile_filename(tile_id):
-    return "ESA_WorldCover_10m_2020_v100_{}_Map.tif".format(tile_id)
+    return f"ESA_WorldCover_10m_2020_v100_{tile_id}_Map.tif"
 
 
 def worldcover_tile_url(tile_id):
-    return "{}{}".format(WORLDCOVER_BASE_URL, worldcover_tile_filename(tile_id))
+    return f"{WORLDCOVER_BASE_URL}{worldcover_tile_filename(tile_id)}"
 
 
 def required_worldcover_tiles(south, north, west, east, max_tiles=_MAX_TILES):
@@ -105,8 +102,8 @@ def required_worldcover_tiles(south, north, west, east, max_tiles=_MAX_TILES):
 
     if len(tiles) > max_tiles:
         raise ValueError(
-            "Area requires {} WorldCover tiles (max {}). "
-            "Reduce the analysis area.".format(len(tiles), max_tiles)
+            f"Area requires {len(tiles)} WorldCover tiles (max {max_tiles}). "
+            "Reduce the analysis area."
         )
     return tiles
 

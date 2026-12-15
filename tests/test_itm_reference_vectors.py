@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -13,15 +12,15 @@ import math
 import numpy as np
 import pytest
 
-from itm import Climate, Polarization, TerrainProfile, predict_p2p
-from itm.propagation import (
+from NoWires.pyitm_ng import Climate, Polarization, TerrainProfile, predict_p2p
+from NoWires.pyitm_ng._constants import K_FACTOR as K_FACTOR_DEFAULT
+from NoWires.pyitm_ng.propagation import (
     free_space_loss,
     fresnel_integral,
     height_function,
     initialize_point_to_point,
     smooth_earth_diffraction,
 )
-
 
 # ---------------------------------------------------------------------------
 # NC1 regression: smooth_earth_diffraction must not raise on extreme inputs
@@ -90,14 +89,14 @@ class TestSmoothEarthDiffractionEdgeCases:
 
     def test_height_function_returns_finite_for_nonpositive_x(self):
         """height_function must return a finite value for x__km <= 0."""
-        assert height_function(0.0, 0.5) == 200.0
-        assert height_function(-1.0, 0.5) == 200.0
+        assert math.isfinite(height_function(0.0, 0.5))
+        assert math.isfinite(height_function(-1.0, 0.5))
         assert math.isfinite(height_function(0.001, 0.5))
 
     def test_height_function_returns_finite_for_nonpositive_K(self):
         """height_function must return a finite value for K <= 0."""
-        assert height_function(100.0, -0.5) == 200.0
-        assert height_function(100.0, 0.0) == 200.0
+        assert math.isfinite(height_function(100.0, -0.5))
+        assert math.isfinite(height_function(100.0, 0.0))
         assert math.isfinite(height_function(100.0, 0.5))
 
     def test_smooth_earth_diffraction_extreme_frequency_range(self):
@@ -427,3 +426,73 @@ class TestPredictP2pReferenceVectors:
         )
         assert math.isfinite(result.A__db), f"Non-finite loss for {climate_enum}"
         assert result.A__db > 0
+
+
+def _flat_terrain(length_m: float, resolution: float, base_elev: float = 100.0):
+    n_points = max(2, int(length_m / resolution) + 1)
+    return TerrainProfile(
+        elevations=np.full(n_points, base_elev, dtype=float),
+        resolution=resolution,
+    )
+
+
+class TestPredictP2pGoldenVectors:
+    """Absolute end-to-end reference values for predict_p2p.
+
+    Unlike TestPredictP2pReferenceVectors (which asserts only shape properties),
+    these pin the actual predicted loss so a regression in the diffraction blend,
+    variability term, or k_factor path fails immediately instead of hiding behind
+    "finite and positive". Values were captured from the verified-correct
+    implementation (bit-identical to upstream tedaks/pyitm @ 64d4259 at k=4/3).
+    """
+
+    def _predict(self, terrain, f__mhz, pol, n0=301.0, climate=Climate.CONTINENTAL_TEMPERATE,
+                 k_factor=K_FACTOR_DEFAULT, h_tx=30.0, h_rx=10.0):
+        return predict_p2p(
+            h_tx__meter=h_tx, h_rx__meter=h_rx, terrain=terrain,
+            climate=climate, N_0=n0, f__mhz=f__mhz, pol=pol,
+            epsilon=15.0, sigma=0.005, mdvar=0,
+            time=50.0, location=50.0, situation=50.0,
+            k_factor=k_factor, return_intermediate=True,
+        )
+
+    def test_golden_los_3km_900mhz(self):
+        result = self._predict(_flat_terrain(3000.0, 30.0), 900.0, Polarization.HORIZONTAL)
+        assert result.A__db == pytest.approx(101.07569028057485, abs=0.01)
+        assert result.intermediate.mode == 1  # line of sight
+
+    def test_golden_diffraction_50km_300mhz(self):
+        terrain = TerrainProfile(
+            elevations=np.linspace(100.0, 200.0, 51, dtype=float), resolution=30.0,
+        )
+        result = self._predict(terrain, 300.0, Polarization.VERTICAL, n0=320.0,
+                               climate=Climate.MARITIME_TEMPERATE_LAND, h_tx=10.0, h_rx=10.0)
+        assert result.A__db == pytest.approx(87.64521155357583, abs=0.01)
+
+    def test_golden_short_500m_5800mhz(self):
+        result = self._predict(_flat_terrain(500.0, 10.0), 5800.0, Polarization.VERTICAL)
+        assert result.A__db == pytest.approx(101.6978896040782, abs=0.01)
+
+    def test_k_factor_changes_result_on_obstructed_path(self):
+        """The deliberate k_factor deviation must actually move the answer.
+
+        On a ridge-obstructed (NLOS) path, k_factor enters the smooth-earth
+        diffraction term via C_0, so changing it changes the loss. On the flat LOS
+        cases above it is (correctly) inert. This is the model-level guard that the
+        fork's k_factor parameter is wired through, not just forwarded.
+        """
+        n = 251
+        elev = np.full(n, 100.0)
+        elev[120:131] = 400.0  # central ridge forces NLOS diffraction
+        terrain = TerrainProfile(elevations=elev, resolution=100.0)
+        base = self._predict(terrain, 900.0, Polarization.HORIZONTAL, k_factor=4.0 / 3.0,
+                             h_tx=20.0, h_rx=20.0)
+        low = self._predict(terrain, 900.0, Polarization.HORIZONTAL, k_factor=1.0,
+                            h_tx=20.0, h_rx=20.0)
+        high = self._predict(terrain, 900.0, Polarization.HORIZONTAL, k_factor=2.0,
+                             h_tx=20.0, h_rx=20.0)
+        assert base.A__db == pytest.approx(191.49784689174453, abs=0.01)
+        assert low.A__db == pytest.approx(181.27752645856071, abs=0.01)
+        assert high.A__db == pytest.approx(210.69724793399615, abs=0.01)
+        assert low.A__db != base.A__db
+        assert high.A__db != base.A__db

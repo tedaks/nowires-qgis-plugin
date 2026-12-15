@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Unit tests for comparison/add_params.py — panel and comparison parameter registration."""
@@ -34,8 +33,8 @@ def fake_alg():
 
 @pytest.mark.skipif(not _HAS_QGIS, reason="QGIS not available")
 def test_add_panel_params_registers_all_expected(fake_alg):
-    from NoWires.comparison.params import make_panel_config
     from NoWires.comparison.add_params import add_panel_params
+    from NoWires.comparison.params import make_panel_config
 
     config = make_panel_config()
     add_panel_params(fake_alg, "PANEL_A", config)
@@ -54,13 +53,13 @@ def test_add_panel_params_registers_all_expected(fake_alg):
         "PANEL_A_N0", "PANEL_A_EPSILON", "PANEL_A_SIGMA",
     }
     for e in expected:
-        assert e in param_names, "Missing param: {}".format(e)
+        assert e in param_names, f"Missing param: {e}"
 
 
 @pytest.mark.skipif(not _HAS_QGIS, reason="QGIS not available")
 def test_add_panel_b_registers_different_prefix(fake_alg):
-    from NoWires.comparison.params import make_panel_config
     from NoWires.comparison.add_params import add_panel_params
+    from NoWires.comparison.params import make_panel_config
 
     config = make_panel_config()
     add_panel_params(fake_alg, "PANEL_B", config)
@@ -125,8 +124,8 @@ def test_output_params_are_correct_types(fake_alg):
 
 @pytest.mark.skipif(not _HAS_QGIS, reason="QGIS not available")
 def test_antenna_pattern_params_are_optional_files(fake_alg):
-    from NoWires.comparison.params import make_panel_config
     from NoWires.comparison.add_params import add_panel_params
+    from NoWires.comparison.params import make_panel_config
 
     config = make_panel_config()
     add_panel_params(fake_alg, "PANEL_A", config)

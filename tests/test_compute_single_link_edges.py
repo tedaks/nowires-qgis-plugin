@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Regression tests for _compute_single_link edge cases.
@@ -10,8 +9,8 @@ import math
 
 import pytest
 
-from NoWires.fresnel import C_LIGHT
 from NoWires.constants import MHZ_TO_HZ
+from NoWires.fresnel import C_LIGHT
 
 
 class FakeElevGrid:

@@ -1,12 +1,12 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
 """Verify p2p_outputs GeoPackage/vector layers load correctly in QGIS."""
 
 import os
-import pytest
+
 import numpy as np
+import pytest
 
 try:
     from qgis.core import QgsVectorLayer, QgsWkbTypes

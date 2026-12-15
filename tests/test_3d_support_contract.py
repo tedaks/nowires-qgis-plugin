@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -6,14 +5,13 @@
 
 import os
 
-
 PLUGIN_DIR = os.path.join(os.path.dirname(__file__), "..")
 THREE_D_SOURCE = os.path.join(PLUGIN_DIR, "three_d.py")
 PLUGIN_SOURCE = os.path.join(PLUGIN_DIR, "nowires.py")
 
 
 def _text(path):
-    with open(path, "r", encoding="utf-8") as handle:
+    with open(path, encoding="utf-8") as handle:
         return handle.read()
 
 
@@ -84,4 +82,4 @@ def test_remember_callers_exist_in_algorithm_files():
         path = os.path.join(PLUGIN_DIR, filename)
         source = _text(path)
         assert "remember_nowires_3d_layers" in source, \
-            "missing remember_nowires_3d_layers call in {}".format(filename)
+            f"missing remember_nowires_3d_layers call in {filename}"

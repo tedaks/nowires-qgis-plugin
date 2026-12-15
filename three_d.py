@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -26,7 +25,6 @@ from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtWidgets import QCheckBox, QMessageBox
 
 from NoWires.base_algorithm import ENTRY_KEY_LAST_COVERAGE, ENTRY_KEY_LAST_DEM
-
 
 logger = logging.getLogger(__name__)
 
@@ -130,7 +128,7 @@ def _next_3d_view_name(iface: object) -> str:
     existing: list[str] = []
     if hasattr(iface, "mapCanvases3D"):
         existing = iface.mapCanvases3D() or []
-    return "{} {}".format(VIEW_NAME_PREFIX, len(existing) + 1)
+    return f"{VIEW_NAME_PREFIX} {len(existing) + 1}"
 
 
 def open_nowires_3d_view(iface, scene_mode=SCENE_MODE_LOCAL, project=None):
@@ -139,9 +137,10 @@ def open_nowires_3d_view(iface, scene_mode=SCENE_MODE_LOCAL, project=None):
     if is_windows:
         dialog = Windows3DFallbackDialog(parent=iface.mainWindow())
         dialog.exec()
-        if dialog.clickedButton() == dialog.highlight_button:
-            if dialog.highlight_checkbox and dialog.highlight_checkbox.isChecked():
-                highlight_nowires_layers(iface, project=project)
+        if (dialog.clickedButton() == dialog.highlight_button
+                and dialog.highlight_checkbox
+                and dialog.highlight_checkbox.isChecked()):
+            highlight_nowires_layers(iface, project=project)
         return None
 
     if project is None:

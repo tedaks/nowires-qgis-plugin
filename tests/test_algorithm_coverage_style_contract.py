@@ -1,11 +1,9 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
 """Regression tests for coverage raster styling compatibility."""
 
 import os
-
 
 PLUGIN_DIR = os.path.join(os.path.dirname(__file__), "..")
 PALETTE_SOURCE_PATH = os.path.join(PLUGIN_DIR, "radio_coverage/palette.py")
@@ -23,14 +21,14 @@ ALGORITHM_SOURCES = [
 
 
 def _palette_source():
-    with open(PALETTE_SOURCE_PATH, "r", encoding="utf-8") as handle:
+    with open(PALETTE_SOURCE_PATH, encoding="utf-8") as handle:
         return handle.read()
 
 
 def _algorithm_source():
     parts = []
     for path in ALGORITHM_SOURCES:
-        with open(path, "r", encoding="utf-8") as handle:
+        with open(path, encoding="utf-8") as handle:
             parts.append(handle.read())
     return "\n".join(parts)
 

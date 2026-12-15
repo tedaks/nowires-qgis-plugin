@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Unit tests for non-Qt paths in three_d, report/markers, and p2p/chart_format."""
 
 import os
-
 
 
 class TestThreeDHelpers:
@@ -78,6 +76,7 @@ class TestOGRDriverForPath:
 class TestRemoveExistingOGRDataset:
     def test_non_existing_path_no_error(self, tmp_path):
         from osgeo import ogr
+
         from report.markers import remove_existing_ogr_dataset
         driver = ogr.GetDriverByName("GPKG")
         remove_existing_ogr_dataset(driver, str(tmp_path / "nonexistent.gpkg"))

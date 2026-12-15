@@ -1,10 +1,10 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
 """Verify batch marker layer GPKG loads correctly in QGIS."""
 
 import os
+
 import pytest
 
 try:
@@ -80,7 +80,7 @@ class TestBatchMarkerLayer:
         expected_fields = ["rank", "point_id", "margin_db", "dist_km", "status"]
         field_names = [f.name() for f in layer.fields()]
         for name in expected_fields:
-            assert name in field_names, "Missing field: {}".format(name)
+            assert name in field_names, f"Missing field: {name}"
 
     def test_marker_layer_is_point_geometry(self, qgis_app, tmp_path):
         from NoWires.batch.writer import write_batch_marker_layer

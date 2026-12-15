@@ -1,12 +1,11 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Regression tests for tile_download_base cancel and corruption paths."""
 
 import os
 
-import tile_download_base as tdb
 import tile_cache_integrity as tci
+import tile_download_base as tdb
 
 
 class Feedback:

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -8,10 +7,10 @@ import numpy as np
 import pytest
 
 from clutter import (
+    CLUTTER_OVERRIDE_OPTIONS,
     LandCoverGrid,
     clutter_override_value,
     compute_terminal_clutter_losses,
-    CLUTTER_OVERRIDE_OPTIONS,
 )
 
 

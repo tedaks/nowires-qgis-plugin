@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -37,7 +36,8 @@ _SAVED_NOWIRES_PKG = sys.modules.get("NoWires")
 
 pytestmark = pytest.mark.skipif(
     _HAS_REAL_QGIS,
-    reason="Provider registration tests use mock QGIS and must not run against real QGIS extensions",
+    reason=("Provider registration tests use mock QGIS and must not run "
+            "against real QGIS extensions"),
 )
 
 
@@ -49,12 +49,14 @@ def _restore_qgis_mocks():
             sys.modules[key] = saved
     if _SAVED_NOWIRES_PKG is not None:
         sys.modules["NoWires"] = _SAVED_NOWIRES_PKG
-    stale_keys = [k for k in list(sys.modules) if k.startswith("NoWires.") and k != "NoWires.__init__"]
+    stale_keys = [k for k in list(sys.modules)
+                  if k.startswith("NoWires.") and k != "NoWires.__init__"]
     for key in stale_keys:
         mod = sys.modules.get(key)
         if mod is not None and hasattr(mod, "__file__") and mod.__file__ is not None:
             try:
-                source = open(mod.__file__).read()
+                with open(mod.__file__) as f:
+                    source = f.read()
                 if "qgis" in source:
                     del sys.modules[key]
             except (OSError, UnicodeDecodeError):
@@ -103,9 +105,9 @@ class TestProviderAlgorithmSource:
             ("algorithm.batch", "BatchAnalysisAlgorithm"),
         ]:
             assert module_name in source, \
-                "provider.py must reference {}".format(module_name)
+                f"provider.py must reference {module_name}"
             assert class_name in source, \
-                "provider.py must reference {}".format(class_name)
+                f"provider.py must reference {class_name}"
 
     def test_each_algorithm_class_inherits_qgsprocessing(self):
         """Each algorithm class must inherit from NoWiresAlgorithm."""
@@ -118,7 +120,7 @@ class TestProviderAlgorithmSource:
         for module_name, class_name in algorithms:
             source = (_ROOT / "{}.py".format(module_name.replace(".", "/"))).read_text()
             assert "NoWiresAlgorithm" in source, \
-                "{} must inherit from NoWiresAlgorithm".format(class_name)
+                f"{class_name} must inherit from NoWiresAlgorithm"
 
     def test_each_algorithm_class_has_name_method(self):
         """Each algorithm module must define a name() method."""
@@ -131,7 +133,7 @@ class TestProviderAlgorithmSource:
         for module_name, class_name in algorithms:
             source = (_ROOT / "{}.py".format(module_name.replace(".", "/"))).read_text()
             assert "def name(" in source, \
-                "{} must define a name() method".format(class_name)
+                f"{class_name} must define a name() method"
 
     def test_each_algorithm_class_has_createinstance(self):
         """Each algorithm module must define a createInstance() method."""
@@ -144,7 +146,7 @@ class TestProviderAlgorithmSource:
         for module_name, class_name in algorithms:
             source = (_ROOT / "{}.py".format(module_name.replace(".", "/"))).read_text()
             assert "def createInstance(" in source, \
-                "{} must define a createInstance() method".format(class_name)
+                f"{class_name} must define a createInstance() method"
 
     def test_load_algorithms_registers_all_four(self):
         """Verify loadAlgorithms registers exactly 4 algorithms."""

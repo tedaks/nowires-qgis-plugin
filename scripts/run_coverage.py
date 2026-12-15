@@ -6,6 +6,7 @@ import sys
 import time
 
 from qgis.core import QgsApplication, QgsProcessingContext, QgsProcessingFeedback
+
 from NoWires.provider import NoWiresProvider
 
 OUTPUT_DIR = "/output"
@@ -143,7 +144,8 @@ def main():
     print(f"\n{'='*55}")
     print("  REPEATER MODE — SUMMARY")
     print(f"{'='*55}")
-    header = f"  {'Scenario':<32} {'>−116dBm':>9} {'Mean Prx':>9} {'Avg Dist':>9} {'Loss':>8} {'Reliability':>13}"
+    header = (f"  {'Scenario':<32} {'>−116dBm':>9} {'Mean Prx':>9} "
+              f"{'Avg Dist':>9} {'Loss':>8} {'Reliability':>13}")
     print(header)
     print("  " + "-" * (len(header) - 2))
     for label, d in results.items():

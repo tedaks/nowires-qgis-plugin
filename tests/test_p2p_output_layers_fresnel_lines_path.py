@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -43,18 +42,21 @@ def test_caller_unpacks_four_values():
     assert "fresnel_lines_path" in source, (
         "p2p_compute.py must unpack fresnel_lines_path from the return value"
     )
-    lines = source.splitlines()
-    for line in lines:
-        if "_write_p2p_output_layers" in line and "=" in line and "import" not in line:
-            assert "fresnel_lines_path" in line, (
-                "Caller must unpack fresnel_lines_path from _write_p2p_output_layers"
-            )
-            parts = line.split("=", 1)[0].strip()
-            names = [n.strip() for n in parts.strip("()").split(",")]
+    tree = ast.parse(source)
+    found = False
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Assign)
+                and isinstance(node.value, ast.Call)
+                and getattr(node.value.func, "id", None)
+                == "_write_p2p_output_layers"
+                and isinstance(node.targets[0], ast.Tuple)):
+            names = [e.id for e in node.targets[0].elts if isinstance(e, ast.Name)]
             assert len(names) == 4, (
                 f"Caller must unpack 4 values, got {len(names)}: {names}"
             )
-            break
+            assert "fresnel_lines_path" in names
+            found = True
+    assert found, "No call site assigning _write_p2p_output_layers found"
 
 
 def test_no_path_reconstruction_in_caller():

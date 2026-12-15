@@ -1,25 +1,24 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
 """Property-based tests for radio.py using hypothesis."""
 
 import pytest
-from hypothesis import given, settings, assume
+from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
 from radio import (
-    K_FACTOR_PRESETS,
-    ITM_MIN_TERMINAL_HEIGHT_M,
+    ITM_MAX_FREQUENCY_MHZ,
+    ITM_MAX_N0,
     ITM_MAX_TERMINAL_HEIGHT_M,
     ITM_MIN_FREQUENCY_MHZ,
-    ITM_MAX_FREQUENCY_MHZ,
     ITM_MIN_N0,
-    ITM_MAX_N0,
     ITM_MIN_SIGMA,
+    ITM_MIN_TERMINAL_HEIGHT_M,
+    K_FACTOR_PRESETS,
+    build_pfl,
     resolve_k_factor,
     validate_itm_input_ranges,
-    build_pfl,
 )
 
 

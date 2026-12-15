@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 
@@ -6,20 +5,23 @@ import atexit
 import logging
 import math
 import multiprocessing
-import threading
 import multiprocessing.shared_memory
 import os
+import threading
 from collections import namedtuple
 from dataclasses import dataclass
-from typing import Optional
 
 import numpy as np
 
-from NoWires.antenna import antenna_gain_adjustment_db
-from NoWires.radio_coverage.compute import compute_itm_p2p
-from NoWires.radio_coverage.result_dispatch import WorkerError, apply_batch_results, log_coverage_failures
 from NoWires._geo_utils import sample_line_from_grid
+from NoWires.antenna import antenna_gain_adjustment_db
 from NoWires.macos_compat import find_macos_python_executable
+from NoWires.radio_coverage.compute import compute_itm_p2p
+from NoWires.radio_coverage.result_dispatch import (
+    WorkerError,
+    apply_batch_results,
+    log_coverage_failures,
+)
 from NoWires.shared_dem_grid import SharedDEMGrid
 
 logger = logging.getLogger(__name__)
@@ -66,8 +68,8 @@ _CoverageTask = namedtuple(
 # Set per-pool by _init_cov_pool, read by _itm_worker. Safe under spawn
 # (each worker gets its own copy). NoThreading flag prevents concurrent
 # runs in the same process.
-_cov_shm: Optional[multiprocessing.shared_memory.SharedMemory] = None
-_cov_grid_data: Optional[np.ndarray] = None
+_cov_shm: multiprocessing.shared_memory.SharedMemory | None = None
+_cov_grid_data: np.ndarray | None = None
 _cov_grid_meta: dict = {}
 _cov_pool_atexit_registered: bool = False
 _cov_lock = threading.Lock()
@@ -246,7 +248,7 @@ def _itm_worker_batch(batch):
         try:
             results.append(_itm_worker(args))
         except Exception as exc:
-            results.append(WorkerError("{}: {}".format(type(exc).__name__, exc)))
+            results.append(WorkerError(f"{type(exc).__name__}: {exc}"))
     return results
 
 
@@ -261,8 +263,7 @@ def _dynamic_chunk_size(n_tasks):
     if n_tasks <= _MIN_CHUNK_SIZE:
         return _MIN_CHUNK_SIZE
     target_chunks = max(16, n_tasks // _MIN_CHUNK_SIZE)
-    chunk = max(_MIN_CHUNK_SIZE, min(n_tasks // target_chunks, _MAX_CHUNK_SIZE))
-    return chunk
+    return max(_MIN_CHUNK_SIZE, min(n_tasks // target_chunks, _MAX_CHUNK_SIZE))
 
 
 def _make_shared_grid(grid_data):

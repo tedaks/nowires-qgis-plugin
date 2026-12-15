@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -145,7 +144,7 @@ def _read_pattern_points(path: str) -> list[tuple[float, float]]:
     editing a pattern file requires calling clear_pattern_cache() or a QGIS
     restart to take effect."""
     points: list[tuple[float, float]] = []
-    with open(path, "r", encoding="utf-8") as handle:
+    with open(path, encoding="utf-8") as handle:
         reader = csv.reader(handle)
         for row in reader:
             if len(points) >= MAX_PATTERN_ROWS:

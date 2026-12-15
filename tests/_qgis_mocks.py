@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -142,8 +141,8 @@ class _ParamNumber:
         self._description = a[1] if len(a) > 1 else ""
         self.type = _ParamNumberType
         self.defaultValue = kw.get("defaultValue", 0)
-        self.minValue = kw.get("minValue", None)
-        self.maxValue = kw.get("maxValue", None)
+        self.minValue = kw.get("minValue")
+        self.maxValue = kw.get("maxValue")
         self.flags = MagicMock(return_value=0)
         self.setFlags = MagicMock()
 
@@ -430,7 +429,6 @@ _TOP_LEVEL_SUBMODULES = (
     "constants",
     "macos_compat",
     "reliability",
-    "overlay_raster",
     "nan_utils",
 )
 _PACKAGE_SUBMODULES = (
@@ -492,7 +490,6 @@ _PACKAGE_SUBMODULES = (
     "p2p.report_display",
     "p2p.analysis_params",
     "p2p.outputs_internal",
-    "p2p.chart_params",
     # report/
     "report.export",
     "report.markers",
@@ -553,6 +550,7 @@ def register_nowires_package():
         "clutter",
         "p2p",
         "report",
+        "pyitm_ng",
     )
     _SUBPKG_DIR_SET = set(_SUBPKG_DIRS)
     for _subpkg in _SUBPKG_DIRS:

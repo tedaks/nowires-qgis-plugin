@@ -1,10 +1,10 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
-"""Verify all 5 algorithms declare correct output definitions."""
+"""Verify all 4 algorithms declare correct output definitions."""
 
 import os
+
 import pytest
 
 try:
@@ -24,8 +24,9 @@ pytestmark = [
 
 @pytest.fixture
 def provider(qgis_app):
-    from NoWires.provider import NoWiresProvider
     from qgis.core import QgsApplication
+
+    from NoWires.provider import NoWiresProvider
     registry = QgsApplication.processingRegistry()
     p = NoWiresProvider()
     registry.addProvider(p)
@@ -39,7 +40,7 @@ def _init_alg(provider, name):
         if alg.name() == name:
             alg.initAlgorithm("")
             return alg
-    pytest.skip("Algorithm {} not found".format(name))
+    pytest.skip(f"Algorithm {name} not found")
 
 
 EXPECTED_P2P_OUTPUTS = [
@@ -64,7 +65,7 @@ class TestP2POutputDefinitions:
         alg = _init_alg(provider, "p2p_analysis")
         output_names = [o.name() for o in alg.outputDefinitions()]
         for expected in EXPECTED_P2P_OUTPUTS:
-            assert expected in output_names, "Missing output: {}".format(expected)
+            assert expected in output_names, f"Missing output: {expected}"
 
     def test_profile_output_is_vector(self, provider):
         alg = _init_alg(provider, "p2p_analysis")
@@ -84,7 +85,7 @@ class TestCoverageOutputDefinitions:
         alg = _init_alg(provider, "coverage_analysis")
         output_names = [o.name() for o in alg.outputDefinitions()]
         for expected in EXPECTED_COVERAGE_OUTPUTS:
-            assert expected in output_names, "Missing output: {}".format(expected)
+            assert expected in output_names, f"Missing output: {expected}"
 
     def test_raster_output_type(self, provider):
         alg = _init_alg(provider, "coverage_analysis")
@@ -98,7 +99,7 @@ class TestComparisonOutputDefinitions:
         alg = _init_alg(provider, "coverage_comparison")
         output_names = [o.name() for o in alg.outputDefinitions()]
         for expected in EXPECTED_COMPARISON_OUTPUTS:
-            assert expected in output_names, "Missing output: {}".format(expected)
+            assert expected in output_names, f"Missing output: {expected}"
 
     def test_raster_outputs_are_raster_type(self, provider):
         alg = _init_alg(provider, "coverage_comparison")
@@ -113,4 +114,4 @@ class TestBatchOutputDefinitions:
         alg = _init_alg(provider, "batch_p2p_analysis")
         output_names = [o.name() for o in alg.outputDefinitions()]
         for expected in EXPECTED_BATCH_OUTPUTS:
-            assert expected in output_names, "Missing output: {}".format(expected)
+            assert expected in output_names, f"Missing output: {expected}"

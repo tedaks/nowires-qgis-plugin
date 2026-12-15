@@ -4,7 +4,7 @@ Radio propagation analysis and terrain tools powered by NTIA's Irregular Terrain
 
 ## Status
 
-This repository contains the QGIS 4 plugin source for **NoWires** version 3.0.1.
+This repository contains the QGIS 4 plugin source for **NoWires** version 3.1.0.
 
 Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 SPDX-License-Identifier: MIT
@@ -23,7 +23,7 @@ SPDX-License-Identifier: MIT
   - **Advanced clutter correction** — ITU-R P.2108-1 §3.1 height-gain terminal correction for rural categories (0.03–3 GHz); P.2108-1 §3.2 statistical clutter loss for suburban/urban (0.5–67 GHz); ITU-R P.833-9 §2.1 Am for vegetation. Suburban/urban categories use both §3.1 and §3.2 in the overlap band (0.5–3 GHz) and take the maximum. When the antenna is at or above the canopy height, the model gates the loss to zero for that terminal.
   - **Building entry loss (BEL)** — ITU-R P.2109-2 indoor penetration loss for the RX terminal, with traditional/thermally-efficient building types and elevation angle support. Enabled under advanced clutter settings.
   Reports include per-terminal clutter loss (`clutter_tx_db`, `clutter_rx_db`), canopy heights (`tx_cch_m`, `rx_cch_m`), `total_path_loss_db` breakdown, BEL (`bel_rx_db`), and combined total (`total_with_bel_db`). WorldCover 2020 tiles are auto-downloaded from the ESA AWS open data bucket when clutter is enabled and no raster is supplied; users can also provide a local raster.
-- **Reliability Outputs**: P2P and coverage reports now include fade-margin classes plus formal-or-fallback availability guidance.
+- **Reliability Outputs**: P2P and coverage reports include fade-margin classes plus heuristic availability guidance (a formal ITU-R P.530 calculation is planned but not yet implemented).
 - **Coverage Opacity Control**: Adjust the most recent coverage raster opacity from a live plugin dialog after the analysis finishes.
 
 ### Terrain Analysis
@@ -46,7 +46,7 @@ SPDX-License-Identifier: MIT
 
 NoWires does not maintain a Qt 5 compatibility layer. Source code uses QGIS 4 / Qt 6 APIs directly.
 
-No additional Python packages need to be installed. The ITM library ([tedaks/pyitm](https://github.com/tedaks/pyitm)) is bundled with this plugin.
+No additional Python packages need to be installed. The ITM library is bundled as `pyitm_ng/` (the `pyitm-ng` package, sourced from [tedaks/pyitm](https://github.com/tedaks/pyitm)). A deprecated `NoWires.itm` compatibility shim re-exports it for pre-3.1.0 imports; new code should use `NoWires.pyitm_ng`.
 This plugin also adapts code from [tedaks/nowires](https://github.com/tedaks/nowires); see [NOTICE.md](NOTICE.md) for third-party attribution and license details.
 
 ### Developer requirements
@@ -114,20 +114,21 @@ layer and has no plans to add one.
 - `clutter/p2108_terrestrial_stat.py`: ITU-R P.2108-1 §3.2 statistical clutter loss for terrestrial paths
 - `clutter/p2109_bel.py`: ITU-R P.2109-2 building entry loss
 - `clutter/p833.py`: ITU-R P.833-9 §2.1 vegetation clutter loss (Am formula)
-- `coverage/engine.py`: coverage raster computation engine
-- `coverage/compute.py`: shared coverage propagation helpers
-- `coverage/analysis_params.py`: coverage algorithm parameter registration
-- `coverage/params.py`: coverage parameter definitions and defaults
-- `coverage/pool.py`: coverage multiprocessing pool and shared-memory management
-- `coverage/_executor.py`: coverage multiprocessing executor (extracted from pool)
-- `coverage/result_dispatch.py`: batch result dispatch and failure logging (extracted from pool)
-- `coverage/tasks.py`: coverage per-pixel task definitions
-- `coverage/summary.py`: raster-derived usable-distance metrics
-- `coverage/palette.py`: heatmap stop definitions and coverage style renderer
-- `coverage/legend.py`: coverage legend support in QGIS
-- `coverage/opacity.py`: live coverage opacity dialog
-- `coverage/reporting.py`: coverage report output helpers
-- `coverage/dem_validate.py`: DEM coverage bounds validation helper for the coverage algorithm
+- `radio_coverage/engine.py`: coverage raster computation engine
+- `radio_coverage/compute.py`: shared coverage propagation helpers
+- `radio_coverage/analysis_params.py`: coverage algorithm parameter registration
+- `radio_coverage/params.py`: coverage parameter definitions and defaults
+- `radio_coverage/pool.py`: coverage multiprocessing pool and shared-memory management
+- `radio_coverage/_executor.py`: coverage multiprocessing executor (extracted from pool)
+- `radio_coverage/result_dispatch.py`: batch result dispatch and failure logging (extracted from pool)
+- `radio_coverage/tasks.py`: coverage per-pixel task definitions
+- `radio_coverage/coverage_grids.py`: coverage grid construction helpers
+- `radio_coverage/summary.py`: raster-derived usable-distance metrics
+- `radio_coverage/palette.py`: heatmap stop definitions and coverage style renderer
+- `radio_coverage/legend.py`: coverage legend support in QGIS
+- `radio_coverage/opacity.py`: live coverage opacity dialog
+- `radio_coverage/reporting.py`: coverage report output helpers
+- `radio_coverage/dem_validate.py`: DEM coverage bounds validation helper for the coverage algorithm
 - `comparison/add_params.py`: comparison algorithm parameter registration
 - `comparison/panel.py`: single-panel comparison computation
 - `comparison/params.py`: comparison parameter definitions
@@ -173,12 +174,12 @@ layer and has no plans to add one.
 - `macos_compat.py`: macOS multiprocessing compatibility (find a real Python, set `PYTHONHOME` for spawned workers, validate via `_can_spawn`)
 - `windows_compat.py`: Windows mirror of `macos_compat` — locates `pythonw.exe` (preferred) or `python.exe` in QGIS bundle layouts, validates each candidate, sets `PYTHONHOME` for spawned workers
 - `antenna_pattern_preview.py`: standalone polar-plot dialog for previewing antenna pattern CSV files
-- `overlay_raster.py`: overlay raster sizing helpers
 - `three_d.py`: 3D layer tracking and scene helpers
 - `provider.py`: NoWires Processing provider registration
 - `nowires.py`: main plugin class and menu/toolbar actions
 - `benchmarks/`: synthetic runtime benchmarks
-- `itm/`: bundled ITM implementation
+- `pyitm_ng/`: bundled ITM implementation
+- `itm/`: deprecated compatibility shim re-exporting `pyitm_ng/`
 - `tests/`: regression and unit tests, including ITM reference-vector tests
 - `metadata.txt`: QGIS plugin metadata
 

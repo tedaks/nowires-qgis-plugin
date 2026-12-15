@@ -22,424 +22,413 @@ robustness → dead-code cleanup → decomposition → polish → features). Eac
 item includes its regression test specification per the TDD convention
 (§Regression Test Naming Convention).
 
+## Shipped
+
+Released versions and their details are recorded in [CHANGELOG.md](CHANGELOG.md).
+High-level summary only:
+
+- **v3.1.0** (MINOR, 2026-12-15) — rebased the bundled ITM onto upstream pyitm-ng 0.3.0 (C++ fidelity, `B_0` clamp fix) and renamed `itm/` → `pyitm_ng/`; a deprecated `NoWires.itm` compatibility shim preserves the old import path.
+- **v3.0.2** (PATCH, 2026-12-13) — expanded Ruff rule set; mechanical lint fixes repo-wide.
+- **v3.0.1** (PATCH, 2026-06-02) — Windows multiprocessing auto-enable, named layer-tree groups, report pointers, message-bar summaries, dialog geometry persistence, per-algorithm help and icons.
+- **v3.0.0** (MAJOR, 2026-06-01) — removed the GPL-derived Contour feature and DEM download core; relicensed to MIT.
+- **v2.0.0** (MAJOR, 2026-05-31) — replaced the saalos vegetation model with ITU-R P.833-9 §2.1; K-factor preset now sets N0.
+- **v1.7.1** (PATCH, 2026-05-30) — K-factor threading into ITM diffraction, `context.project()` post-processing fixes, fail-fast input validation.
+
 ---
 
-## v1.7.1 — PATCH: bugfixes and dead-code cleanup ✅ Shipped 2026-05-30
+## v3.1.1 — PATCH: audit remediation
 
-All items below have landed and moved to CHANGELOG.md. Kept for historical
-reference; see CHANGELOG.md §[1.7.1] for the shipped entries.
+Source: full read-only audit of v3.1.0 on 2026-12-15. All items are PATCH-level
+unless explicitly marked. Grouped per the AGENTS.md release shape: security →
+resource leaks and lifecycle → correctness → robustness → test/CI/release →
+documentation. **Plan:** ship this PATCH before v3.2.0 feature work. Suggested
+PR sequence: (1) security and data integrity, (2) lifecycle and cache safety,
+(3) correctness, (4) robustness, (5) test/CI/release, (6) docs/scripts. Keep
+each PR focused and carry the specified regression test. Items marked
+“confirm first” were source-verified but not runtime-confirmed; decide the
+policy or reproduce before changing observable results.
 
-Bug fixes ordered security → leaks → correctness → robustness, then
-dead-code cleanup. Each fix lands with a named regression test that fails
-without the patch.
+### Security and data integrity
 
-### Correctness
+#### Harden the per-user DEM/WorldCover cache
 
-#### Post-processing uses `QgsProject.instance()` instead of `context.project()` ✅
+`get_temp_dir()`, `_ensure_dir()`, and `safe_create_dir()` trust the predictable
+`<tmp>/NoWires-<user>` path. On a shared Linux `/tmp`, a pre-created
+symlink/directory can survive the failed cleanup and become the cache; `.tmp`
+and `.sha256` writes follow symlinks. The default temp paths on macOS and
+Windows are generally per-user. Scope: local multi-user Linux, not
+network-reachable.
 
-Fixed in v1.7.1. `base_algorithm.py`, `contour.py` `postProcessAlgorithm`, and
-`processing_utils.queue_layer_for_loading` now use `context.project()` with
-fallback to `QgsProject.instance()`. `three_d.py` functions accept an optional
-`project` parameter.
+- Validate owner/mode on any existing cache path. If unsafe, fall back to a
+  fresh private directory; prefer QGIS's per-user cache location.
+- Create temporary and sidecar files with `O_CREAT|O_EXCL|O_NOFOLLOW`; never
+  reuse an existing attacker-plantable `.tmp`.
+- Do not treat a sidecar checksum as trust when the cache directory itself is
+  not trusted.
 
-Regression test: `test_project_context_layer_placement.py`
+**Regression tests:**
+- `test_temp_cache_ownership.py` — non-current-uid directory, and the
+  symlink-to-directory case where `unlink` raises `PermissionError`; assert the
+  unsafe path is never returned.
+- `test_tile_tmp_symlink.py` — pre-create `*.tif.tmp` as a symlink; assert its
+  target is untouched and the download fails safely.
 
-#### K-factor threading: batch `itm_p2p_loss` missing `k_factor` ✅
+#### Stop derived Fresnel line output from overwriting undeclared files
 
-Fixed in v1.7.1. `batch/outputs.py:_compute_single_link` now forwards
-`k_factor=params.k_factor` to `itm_p2p_loss`.
+`fresnel_lines_path` is derived as `<fresnel_poly_stem>_lines<ext>`, is not a
+declared QGIS output, and `write_fresnel_zone` removes any existing path.
+`remove_existing_ogr_dataset` also falls back to deleting shapefile sidecars
+and the path itself on a `RuntimeError`, even for non-shapefile outputs.
 
-Regression test: `test_batch_k_factor_forwarding.py`
+- Write the derived line layer under a unique temporary name, or declare it as
+  an explicit output. Restrict destructive deletion to the matching OGR driver
+  and path; fail or rename on unexpected existing files.
+
+**Regression tests:**
+- `test_p2p_fresnel_lines_no_clobber.py` — pre-create `<stem>_lines.shp`,
+  `.dbf`, `.prj` and a sibling shapefile; assert they are untouched or the
+  operation refuses explicitly.
+
+### Resource leaks and lifecycle
+
+#### Fix QGIS layer-tree grouping and coverage layer-ID tracking
+
+Confirm first in a QGIS 4 integration test: the task lifecycle runs algorithm
+`postProcess` before destination layers are loaded and before layer
+post-processors run. Current code therefore creates empty layer groups, reads
+P2P post-processor IDs before they are assigned, and stores the ID of a
+throw-away validation `QgsRasterLayer` as `last_coverage_layer_id`; the real
+auto-loaded layer gets a new ID. Coverage also calls
+`QgsProject.writeEntry` from its `ALLOW_THREADING` worker code.
+
+- Move layer-ID capture and grouping into the layer post-processor or a queued
+  main-thread callback after the layers exist.
+- In `_on_coverage_loaded`, write the actual loaded coverage layer's ID; remove
+  the throw-away ID write. Move project metadata writes out of the worker; audit
+  the project-file-name read in `_project_or_temp_dir` and, if necessary,
+  restructure output-path selection so it does not touch `QgsProject` from the
+  worker.
+- Fix P2P's use of `_DestinationPostProcessor.layer_id` likewise.
+
+**Regression tests:**
+- `test_layer_tree_grouping.py` (`qgis_integration`) — run Coverage and P2P
+  through `QgsProcessingContext`; assert every loaded output is a child of the
+  expected action group.
+- `test_coverage_layer_identity.py` (`qgis_integration`) — after a run, resolve
+  `last_coverage_layer_id` to an existing layer and to the newest of two runs;
+  assert 3D resolution returns that layer.
+- `test_project_writes_on_main_thread.py` — assert project metadata writes do
+  not occur from the coverage worker path.
+
+#### Fix hidden dialog leaks and stale close handlers
+
+Opacity and pattern-preview dialogs are only hidden on close (`close()` without
+`WA_DeleteOnClose`), so repeated opens accumulate hidden children. The
+`destroyed` lambdas unconditionally null the current reference; whether an old
+dialog can fire after a replacement is confirmed first with a Qt test.
+
+- Use `WA_DeleteOnClose`/`deleteLater()`, guard `destroyed` callbacks by
+  identity, and close/delete dialogs on unload.
+
+**Regression tests:**
+- `test_dialog_lifecycle.py` — open/close each dialog twice; assert only one
+  live dialog remains and no hidden child accumulates.
+
+#### Make Clear DEM Cache safe and complete
+
+The clear action removes cache files without checking whether a project layer is
+using them. It also misses WorldCover merge directories created at
+`<cache>/worldcover/nowires_worldcover_*`, because the cache scanner only
+inspects the top-level directory and the two worldcover file patterns.
+
+- Skip entries referenced by any project layer's source, report skipped in-use
+  entries, and add a nested/recursive pattern for WorldCover merge directories.
+- Test on both POSIX (unlink) and Windows (open-file refusal) paths.
+
+**Regression tests:**
+- `test_cache_in_use_skip.py` — create a `QgsRasterLayer` on a cache file, call
+  `clear_dem_cache`, and assert the file and layer remain.
+- `test_worldcover_merge_cache_entries.py` — create a nested merge directory and
+  assert it is reported and cleared.
+
+### Correctness and model semantics
+
+#### Align advanced clutter frequency handling with documented validity
+
+- ITU-R P.2108-1 §3.1 is valid 0.03–3 GHz, and the repo dispatch table says
+  suburban/urban use it below 0.5 GHz. The code instead skips §3.1 below
+  0.5 GHz and returns 0 dB. It also clamps rural §3.1 above 3 GHz and returns a
+  nonzero loss, while the table says 0 dB.
+- Decide and document one policy for rural `>3 GHz`; preferred minimal fix is
+  to follow the table (suburban/urban `<0.5 GHz` uses §3.1; rural `>3 GHz`
+  returns 0). If clamping is intentional, update the table and tests instead.
+- For P.833, clamp/warn outside the 105.9–2117.5 MHz St. Petersburg validity
+  range in this PATCH; a high-frequency fit, if wanted later, is a separate
+  MINOR feature.
+- Update the existing low-band test that currently asserts 0 dB.
+
+**Regression tests:**
+- `test_clutter_advanced_dispatch.py` — at 400 MHz, suburban/urban height-gain
+  matches the scalar helper; at 10 GHz, rural loss follows the chosen policy.
+- `test_clutter_p833_validity.py` — 20 MHz and 10 GHz produce the documented
+  clamp/warning behavior (or the chosen fit).
+
+#### Fix antimeridian coverage export and summary
+
+`coverage_bounds()` returns wrapped west/east with `west > east`.
+`summarize_coverage_grid()` computes a negative longitude step and sweeps the
+long way around; `write_geotiff()` writes a negative x pixel width and an
+approximately 359°-wide raster. A direct 192×192 probe at TX lon 179.9 and
+50 km radius produced max summary distance of 19,911 km.
+
+- Keep bounds unwrapped (`east += 360` when `east < west`) for summary cell
+  centers and the GeoTIFF geotransform; normalize only at presentation
+  boundaries. If output must be split at ±180, write two rasters or a
+  documented dateline-aware product.
+
+**Regression tests:**
+- `test_coverage_antimeridian_output.py` — synthetic all-valid grid; assert
+  max distance is bounded by radius plus one cell and x pixel width is positive
+  with an east edge near 180.8°.
+
+#### Fix batch feature-height fallback
+
+`_features_to_points` is called with hardcoded defaults (10 m RX / 30 m TX) and
+always writes a concrete height; `_compute_single_link` only falls back to
+`params.tx_h`/`params.rx_h` when `height` is `None`. Layers without a `height`
+attribute therefore ignore the user's configured TX/RX heights.
+
+- Pass `None` (or the configured heights) as the extraction default so the
+  existing parameter fallback is reachable.
+
+**Regression tests:**
+- `test_batch_feature_height_fallback.py` — layer without `height`, non-default
+  TX/RX heights; assert extracted points use `None`/configured values.
+
+#### Fix Coverage Comparison parameter extraction and clutter inputs
+
+- `collect_panel_params` reads `STREET_WIDTH_M`, but the real registered keys
+  are `PANEL_A_STREET_WIDTH`/`PANEL_B_STREET_WIDTH`. QGIS treats a missing
+  definition as zero, which makes advanced P.2108 height-gain divide by zero on
+  the scalar path; the existing test repeats the wrong key.
+- When either panel enables clutter, Comparison always downloads and shares a
+  WorldCover grid, silently ignoring per-panel `CLUTTER_RASTER` inputs and
+  forcing a network dependency.
+
+- Read `STREET_WIDTH`; add the missing clutter/BEL keys to `_PANEL_KEYS` if
+  class attributes are expected. Decide whether per-panel rasters should be
+  honored or removed/disabled from the UI; do not silently override them.
+  Honoring the existing parameters is the preferred PATCH change; removing a
+  public parameter would be a breaking/MAJOR decision.
+
+**Regression tests:**
+- `test_comparison_parameter_name_contract.py` — every key read by
+  `collect_panel_params` exists in the algorithm's real `parameterDefinitions()`.
+- `test_comparison_manual_clutter_raster.py` — set a local raster and advanced
+  clutter; assert the raster is used and `ensure_clutter_grid_for_area` is not
+  called.
+
+#### Evaluate geodesic terrain-path sampling
+
+Terrain profiles, profile/Fresnel output coordinates, and coverage pixel paths
+interpolate lat/lon linearly while distances use great-circle haversine. A
+555 km link at 60°N is sampled around 10.5 km off the true great-circle ground
+track.
+
+- Confirm first whether linear sampling is an accepted approximation; if not,
+  sample great-circle positions and assign cumulative geodesic distances.
+  Measure the added coverage/profile cost.
+
+**Regression tests:**
+- `test_terrain_profile_great_circle.py` — same-latitude endpoints at 60°N,
+  10° longitude apart; assert the sampled midpoint latitude matches the
+  great-circle midpoint (~60.094°N).
+
+#### Use effective-earth elevation angle for vertical antenna gain
+
+Vertical gain currently uses `atan2(height difference, distance)` and ignores
+the effective-earth curvature term used by the Fresnel/ITM geometry. The missing
+angle is ~0.17° at 50 km and ~1.69° at 500 km, which matters for narrow vertical
+beams.
+
+- Confirm whether the current simplification is acceptable before changing
+  numeric results. If not, use the same effective-earth angle formula in TX/RX
+  gain evaluation for P2P, Batch, and Coverage.
+- Validate against a flat equal-height long-link test.
+
+**Regression tests:**
+- `test_antenna_vertical_gain_curvature.py` — flat equal-height long link
+  produces the expected nonzero opposite TX/RX elevation angles.
+
+#### Correct coverage run-summary values
+
+The message-bar summary reads `pct_above_sensitivity`, `tiles`, and
+`elapsed_s` from `summarize_coverage_grid()`, which returns none of those; every
+run reports 0% above sensitivity and `?` tiles. Use
+`report_payload["results"]["pct_above_sensitivity"]` and either implement or
+remove the tile/elapsed fields.
+
+**Regression tests:**
+- `test_coverage_run_summary.py` — generated `_run_summary["text"]` matches the
+  report payload percentage for a synthetic partially-covered grid.
 
 ### Robustness
 
-#### Thread P2P and Contour off the main thread (and restore cancellability) ✅
-
-Fixed in v1.7.1. Both `P2PAlgorithm` and `ContourLinesAlgorithm` now set
-`ALLOW_THREADING = True`. Chart creation (`show_profile_chart`) is deferred
-to `postProcessAlgorithm` which runs on the context's affinity thread.
-
-Regression tests: `test_p2p_contour_threading.py`, `test_algorithm_threading_optin.py`
-
-#### Fail-fast input validation before DEM download ✅
-
-Fixed in v1.7.1. `validate_itm_input_ranges` now validates time/location/situation
-percentages, k-factor, and epsilon in addition to the existing checks.
-Coverage algorithm now calls `validate_itm_input_ranges` before
-`ensure_dem_for_area`.
-
-Regression tests: `test_fail_fast_input_validation.py`, `test_coverage_validate_before_dem.py`
-
-#### Pre-run AOI + download-size summary ✅
-
-Fixed in v1.7.1. `ensure_dem_for_area` pushes a summary message with AOI
-dimensions, tile count, estimated size, and pixel count before downloading.
-
-Regression test: `test_aoi_feedback_summary.py`
-
-### Cleanups
-
-#### K-factor parameter: remaining open options ✅ Resolved in v2.0.0
-
-The interim label-clarification shipped in v1.7.0. Both full fixes have now
-landed together in v2.0.0: option 1 (preset→N0 coupling, MAJOR default change)
-and option 2 (the opt-in `DECOUPLE_N0` checkbox, MINOR). See the v2.0.0 entry
-above.
-
----
-
-## v2.0.0 — MAJOR: saalos replacement and k-factor N0 coupling
-
-This release ships immediately after v1.7.1, prioritised by licence risk. The
-saalos → P.833-9 §2.1 replacement removes `clutter_loss_saalos` and
-`clutter_loss_saalos_vec` from the public API and changes the default numeric
-output for the vegetation clutter category (removed symbols + default change →
-MAJOR). The k-factor N0 coupling (option 1) is bundled here if chosen; option 2
-(opt-in checkbox) is MINOR and targets v3.1.0+.
-
-### Replace saalos vegetation model with ITU-R P.833-9 §2.1 (default change)  ✅ Shipped in v2.0.0
-
-Removes `clutter/saalos.py`, `clutter/_saalos_vec.py`, `MAX_CLUTTER_LOSS` from
-`clutter/constants.py`, three dead `ClutterLossContext` fields (`polarization`,
-`rx_ground_elevation_m`, `tx_ground_elevation_m`), `_build_rx_ground_grid` from
-`radio_coverage/engine.py`, and six saalos-specific test files. Replaces with
-`clutter/p833.py` implementing Am from P.833-9 §2.1 Equation 2
-(`Am = A1 · f^α`, St. Petersburg fit A1=1.37, α=0.42).
-
-**Numeric change:** saalos was frequency-independent in practice — it always
-returned `MAX_CLUTTER_LOSS = 22 dB` at any practical link distance. P.833-9 Am
-is frequency-dependent: 17 dB at 450 MHz, 23 dB at 900 MHz, 31 dB at 1800 MHz,
-37 dB at 2600 MHz. Users below ~850 MHz see less vegetation loss; users above
-1 GHz see more.
-
-**Pipeline clean-up included:** removing `_build_rx_ground_grid` eliminates an
-O(grid²) DEM sample pass from advanced-mode coverage analysis; removing the
-three dead context fields simplifies per-pixel context construction in
-`radio_coverage/tasks.py`.
-Golden-file tests for the vegetation clutter category must be re-baselined.
-
-### K-factor preset coupled to N0 (default change)  ✅ Shipped in v2.0.0
-
-Each `K_FACTOR_PRESET` now maps to a representative N0 (0.67→250, 1.00→280,
-1.33→301, 2.00→350, 4.00→400 N-units; full-range spread) so changing the preset
-changes the ITM propagation prediction, not only the Fresnel/LOS display. The
-standard 1.33 preset is pinned to `DEFAULT_N0=301`, so default-preset runs are
-numerically unchanged. The mapping and resolvers live in the new
-`k_factor_presets.py` (`K_FACTOR_PRESET_N0`, `resolve_n0`), re-exported from
-`radio`. Coupling is applied in the P2P and Batch algorithm readers, which push
-a feedback note when the preset overrides the user's N0.
-
-Both options landed together: option 1 (coupling, MAJOR — default change) and
-option 2 (the opt-in `DECOUPLE_N0` checkbox, MINOR) so users who need k
-independent of N0 can still work. The Custom preset also leaves N0 free.
-
-**Regression tests (landed):**
-- `test_k_factor_n0_coupling.py` — verifies the coupled N0 for each preset, the
-  Custom-preset pass-through, and that the coupled N0 changes ITM loss.
-- `test_k_factor_preset_backward_compat.py` — verifies the `DECOUPLE_N0`
-  checkbox restores the old behavior (preset affects Fresnel only, N0 stays as
-  entered) and that the control is wired through P2P/Batch.
-- Golden-file report tests are unaffected: they exercise the report writers
-  with fixed payloads, not the algorithm readers where coupling happens, and
-  the default-preset path is byte-identical. No re-baseline was needed.
-
----
-
-## v3.0.0 — MAJOR: contour removal and MIT relicense
-
-This release removes the GPL-derived Contour feature and the GPL-derived DEM
-download core, then relicenses the entire repository from GPL-3.0-or-later to
-MIT. The technical plan with full file inventories, clean-room firewalls, and
-verification gates lives in this roadmap entry.
-The steps are classified per the AGENTS.md release shape convention.
-
-### Context
-
-The project is GPL-3.0-or-later for one reason only: it incorporates and adapts
-GPL-licensed code from the ContourLines plugin (`NOTICE.md §3`). Every other
-component (nowires-derived code, ITM, clutter, WorldCover downloader) is already
-MIT-compatible. Removing the GPL-derived code is therefore necessary and
-sufficient to make the repo's own source MIT.
-
-Two GPL surfaces exist:
-
-- **Surface A — the Contour feature.** The `contour/` package and
-  `algorithm/contour.py` are self-contained. Mechanical to remove.
-- **Surface B — `dem_downloader.py` and `tile_download_base.py` (THE BLOCKER).**
-  These are imported by *every* algorithm (P2P, Coverage, Batch, Comparison,
-  Contour). Deleting them without replacement breaks the entire plugin, and they
-  cannot be header-flipped because the bodies are derived from GPL code. They
-  must be clean-room reimplemented.
-
-### Phases
-
-#### Phase 0 — Clean-room rewrite the DEM download core (PREREQUISITE)
-
-Scope: clean-room `dem_downloader.py` and (conservatively) `tile_download_base.py`.
-The MIT `worldcover_downloader.py` serves as the structural template — it already
-follows the same shape: tile-id → tile-name → tile-url → required-tiles loop →
-download → merge. The new downloaders are written from public specs only:
-the Copernicus GLO-30 AWS bucket layout, the 1°×1° tile-naming convention,
-GDAL's public API (`BuildVRT` / `Warp` / `Translate`), and standard HTTP-client
-behaviour (`Retry-After`, `Content-Length`, chunked writes).
-
-**Forbidden:** reading or paraphrasing the bodies of the GPL
-`dem_downloader.py` / `tile_download_base.py`. Only public signatures and
-documented AWS/GDAL specs are consulted.
-
-**Design constraints:**
-- Public signatures byte-identical → all callers pass untouched
-- `required_dem_tiles` enumerates the same tile set for a given bbox
-- Clipped DEMs are numerically identical (verified by band checksums)
-- Preserve the v1.7.1 AOI-size summary and proxy-threading behaviours
-- Preserve the existing per-tile budget, `max_bytes` cap, cache integrity
-  verification, and `_can_spawn` macOS/Windows multiprocessing compat
-
-Correctness gate: `gdal_integration` and `qgis_integration` DEM tests pass;
-signatures match byte-for-byte; same-tile-set validation against known
-coordinates; `gdalinfo -stats` checksums match before vs after.
-
-**Classification:** pure refactor with zero user-visible behaviour change → PATCH
-on its own. Shipped as a prerelease before the rest of v3.0.0 so the clean
-downloader is battle-tested before the contour removal.
-
-**Regression tests:** existing `test_dem_downloader.py`, `test_elevation_*.py`,
-and all `gdal_integration`/`qgis_integration` DEM tests must produce
-byte-identical output. New test `test_required_dem_tiles_parity.py` validates
-tile-set equivalence against known coordinate pairs.
-
-#### Phase 1 — Remove the Contour feature (correctness)
-
-Delete the GPL-derived Contour feature and all its integration points:
-
-- `contour/` package (6 modules + `__init__.py`) and `algorithm/contour.py`
-- `provider.py`: remove `("algorithm.contour", "ContourLinesAlgorithm")` registration
-- `nowires.py`: remove menu entry, `run_contour` method, and dialog call
-- `three_d.py`: drop contour-layer tracking (keep the coverage 3D path)
-- `tests/`: remove 14 contour-specific test files; trim contour half of
-  `test_p2p_contour_threading.py`; remove `EXPECTED_CONTOUR_PARAMS` and
-  `TestContourParameterRegistration` from
-  `test_algorithm_parameter_registration.py`
-- `.github/workflows/release.yml`: remove `contour` from `include_dirs` and
-  verify list
-- `grep -rinE "contour"` straggler sweep across all `.py` and `.yml` files
-
-Classifier: removes a public feature (`ContourLinesAlgorithm`, the `contour`
-package) and public symbols → **MAJOR** per AGENTS.md.
-
-**Regression tests:** `find . -name '*.py' -exec grep -l 'contour' {} +` must
-return zero non-test files. All remaining tests pass. Provider registration
-enumeration updated (`test_algorithm_registration.py`). No `ImportError` on
-plugin load.
-
-#### Phase 2 — Flip license headers
-
-After Phase 0 and Phase 1 land (so no GPL-derived source remains):
-
-- Replace `SPDX-License-Identifier: MIT` → `MIT` in all remaining
-  `.py` files (~380 minus deleted contour files)
-- Update the per-file copyright boilerplate to the MIT notice
-- **Do not touch** the 7 `itm/` files (`LicenseRef-NTIA-Software-Disclaimer`)
-- Flip SPDX headers in all `.md` docs and `metadata.txt`
-
-**Classification:** license header change with no code behaviour change → PATCH,
-but bundled under the MAJOR bump.
-
-**Regression test:** `grep -rln "GPL-3.0-or-later" --include=*.py . | grep -v '.venv\|.ci-venv'`
-→ empty. `mypy` and `import-linter` still green.
-
-#### Phase 3 — LICENSE, NOTICE, metadata
-
-- `LICENSE`: replace GPLv3 text with MIT License
-- `NOTICE.md`: delete §3 (ContourLines); rewrite §8/intro to drop "GPL because
-  of ContourLines" rationale; keep all other sections
-- `metadata.txt`: drop "adapts code from … ContourLines" and contour feature
-  sentence from `about=`; confirm MIT license field
-- Confirm no GPL-style `LICENSE` file lingers
-
-#### Phase 4 — Documentation
-
-- `README.md`: remove Contour Lines and contour-related 3D bullets; drop the
-  ContourLines adaptation sentence; update repository layout
-- `USERS-GUIDE.md`: remove the Contour workflow section
-- `Technical_Documentation.md`: remove contour architecture section
-- `AGENTS.md`: adjust contour references in release/include notes
-
-#### Phase 5 — Verification gate
-
-- `grep -rinE "GPL|GNU General Public|ContourLines" . | grep -v '.venv\|.ci-venv\|itm/'`
-  → only intended historical mentions remain
-- No `import` of `dem_downloader` resolves to GPL-derived code
-- Provider loads 4 algorithms (no contour): ruff + mypy + import-linter green
-- Full unit suite green; `gdal_integration` and `qgis_integration` suites green
-- Plugin zip built and smoke-tested in QGIS (4 algorithms, DEM download via new
-  downloader)
-- `metadata.txt` version bumped to 3.0.0; `CHANGELOG.md` `[Unreleased]` entries
-  moved to `## [3.0.0]`
-
-### Classification
-
-Removing a public feature (Contour) and public symbols
-(`ContourLinesAlgorithm`, the `contour` package) is a **MAJOR** change per
-AGENTS.md. The license change is independently release-significant. Bundled as a
-single deliberate MAJOR release.
-
-### Fallback options (if clean-room rewrite is not chosen)
-
-- **Port from MIT `nowires`** — if tedaks/nowires (MIT) ships equivalent DEM
-  acquisition, adapt it and attribute under `NOTICE §1` instead.
-- **Author relicense** — written MIT permission from Daniel Hulshof Saint Martin
-  for the derived portions; lowest code effort, external dependency. Renders
-  Phase 0 and Phase 1 unnecessary; only Phase 2–5 remain.
-
----
-
-## v3.0.1 — PATCH: bugfixes and UX polish
-
-PATCH-level bug fixes and UX improvements that can ship before MINOR features
-(dataclass migration, proxy auth). Per SemVer 2.0.0, the version must reflect
-the highest change level in the release; PATCH-only content ships as 3.0.x.
-When the first MINOR feature lands, the next release becomes 3.1.0.
-
-### Bug fixes (PATCH — bundled in this release)
-
-#### Group each run's outputs into a named layer-tree group
-
-No `QgsLayerTreeGroup` usage exists anywhere. A coverage or P2P run drops 3–6
-loose layers (raster + markers + Fresnel + legend …) flat into the layer panel,
-and repeated runs pile up unmanageably. In `postProcessAlgorithm` (which already
-manipulates the layer tree — see the `context.project()` correctness fix above)
-create or find a named group like `"NoWires — Coverage 900 MHz 50 km"` and move
-the run's output nodes into it. Use `context.project()`, not the singleton.
-
-Visible behavior change (output placement), no new parameter → PATCH. Highest
-daily-ergonomics win for the least code.
+#### Make cancellation clean in P2P, Coverage, and Comparison
+
+P2P has no `feedback.isCanceled()` checks and continues through ITM/output
+writing after a canceled DEM download. Coverage returns `None` for both
+cancellation and “no valid pixels”, then raises a cancellation exception; a
+no-pixels result is mislabeled and cancellation is reported as an error.
+Comparison does the same for panels.
+
+- Thread cancellation checks through P2P at major stages; distinguish
+  cancellation from no-result in Coverage; return `{}` on cancel in all
+  algorithms. Cancel during tile download should abort rather than clip/merge
+  partial tiles.
 
 **Regression tests:**
-- `test_layer_tree_group_naming.py` — unit test for the group naming function
-  (algorithm name + frequency + radius template).
-- `qgis_integration`-marked test: run a P2P algorithm in the QGIS container and
-  verify the output layer-tree contains a named group with all output layers
-  inside it.
+- `test_p2p_cancel_no_outputs.py` — feedback becomes canceled after N polls;
+  assert no output files are written.
+- `test_coverage_cancel_returns_empty.py` — cancellation returns `{}` without
+  raising; no-pixels path produces its own feedback message.
 
-#### Clickable "open report" pointer after a run
+#### Fix the `tile_merge` ComputeStatistics timeout
 
-HTML/PDF/CSV reports are declared file outputs, but nothing points the user at
-them. Push a clickable `file://` path via `feedback` (and `QDesktopServices.openUrl`
-in the menu-driven flows) so the report opens in one click rather than being
-hunted down. Wire near `algorithm/_coverage_helpers.py:160` and the P2P report
-write in `p2p/compute.py`. Polish → PATCH.
+The timeout is raised inside `future.result`, but leaving the
+`with ThreadPoolExecutor(...)` block calls `shutdown(wait=True)`, so the
+30-second guard waits for the stuck GDAL call anyway.
 
-**Regression test:** `test_open_report_pointer.py` — after a P2P/coverage
-algorithm run in the QGIS integration container, assert `feedback.pushInfo`
-was called with a `file://` URI pointing at the generated HTML report.
-
-#### Result summary in the QGIS message bar with a "View report" action
-
-Completion feedback currently lives only in the Processing log. After a run,
-push a one-line summary to `iface.messageBar()` (e.g. "Coverage: 62% above
-sensitivity · 4 tiles · 12 s") with an inline action button that opens the HTML
-report — far more visible than log text, and the message-bar-native companion to
-the "open report" pointer above. The menu-driven launchers in `nowires.py`
-already hold an `iface` reference; thread a concise summary back from the
-algorithm result. Feedback/UX only → PATCH.
-
-**Regression test:** `test_message_bar_summary.py` — mock `iface.messageBar()`;
-assert the summary string contains percentage, tile count, and elapsed time.
-
-#### Progress ETA / throughput in long runs
-
-Coverage and Batch already call `feedback.setProgress`, but give no sense of how
-long a run will take. Add a throughput (pixels/sec) and estimated-time-remaining
-line to the periodic progress update in `radio_coverage/_executor.py` and
-`batch/outputs.py`. Feedback only → PATCH.
-
-**Regression test:** `test_progress_eta_feedback.py` — mock `feedback` and run
-a small synthetic coverage; assert `pushInfo` was called with a message
-containing both throughput (pixels/sec) and ETA.
-
-#### Persist custom-dialog geometry/state
-
-The custom `QDialog`s (`AntennaPatternPreviewDialog` in
-`antenna_pattern_preview.py`, `CoverageOpacityDialog` in
-`radio_coverage/opacity.py`) open at a default size/position every time.
-Save/restore via `QSettings` on show/close so they reopen where the user left
-them. Touch carefully: this is the same custom-Qt layer where dialog-lifecycle
-leaks have occurred — the existing `destroyed.connect(...)` ref-nulling in
-`nowires.py` must be preserved. Polish → PATCH.
-
-**Regression test:** `test_dialog_geometry_persistence.py` — mock `QSettings`;
-assert the dialog writes geometry on close and reads it on show. Verify the
-`destroyed` signal ref-nulling is preserved (existing
-`test_pattern_preview_dialog_leak.py` covers the lifecycle).
-
-#### Provide in-dialog help on every algorithm
-
-`shortHelpString()` is implemented only on `BatchAnalysisAlgorithm`
-(`algorithm/batch.py:270`) and `CoverageComparisonAlgorithm`
-(`algorithm/coverage_comparison.py:244`). P2P and Coverage show an
-empty help panel in their Processing dialogs. Add `shortHelpString()` — and
-optionally `helpUrl()` deep-linking to the hosted `USERS-GUIDE.md` — to all
-four, ideally a `NoWiresAlgorithm` base default plus per-algorithm overrides.
-Both are standard `QgsProcessingAlgorithm` overrides
-([reference](https://qgis.org/pyqgis/3.44/core/QgsProcessingAlgorithm.html)).
-Additive help text, no behavior change → PATCH.
-
-**Regression test:** `test_algorithm_help_strings.py` — iterate all registered
-`NoWiresAlgorithm` subclasses; assert each returns a non-empty
-`shortHelpString()`. Assert the string contains the algorithm display name.
-
-#### Brand each algorithm with `icon()`
-
-`NoWiresProvider.icon()` (`provider.py:79`) sets the toolbox group icon, but the
-algorithms themselves define no `icon()`, so each shows the default gear in the
-Processing toolbox. Add a one-line `icon()` on `NoWiresAlgorithm` reusing
-`logo.png`. Cosmetic → PATCH.
-
-**Regression test:** `test_algorithm_icon.py` — assert each registered
-`NoWiresAlgorithm` subclass returns a non-null `QIcon` from `icon()`.
-
-### Cleanups (PATCH — bundled in this release)
-
-#### Add unit tests for `_compute_single_link` and `ElevationGrid`
-
-Two pure-logic hotspots are reachable by the unit job (no QGIS runtime) but
-under-covered:
-
-- `batch/outputs.py::_compute_single_link` (~58%) — the repo's worst health
-  biomarker. Mockable with a synthetic terrain profile plus a fake clutter
-  context; tests would lock down the EIRP/`prx_dbm`/`margin_db`/`clearance_pct`
-  math and the terminal-height out-of-range skip branches (`outputs.py:72-79`).
-- `elevation.py::ElevationGrid` (~67%) — pure numpy. The uncovered south-up
-  row-flip path (`elevation.py:130-144`) and the short-distance branch of
-  `terrain_profile` (`elevation.py:190-191`) are exactly the edge logic that
-  fails silently.
-
-Both also widen the currently-thin coverage margin (66.9% unit vs. 64% gate).
-Follow the `tests/test_dataclass_params.py` / `tests/_qgis_mocks.py` patterns;
-pairs with the existing `batch/params.py` test entry above and the
-`_compute_single_link` decomposition under Decomposition. Tests only → PATCH.
+- Use a non-waiting shutdown/cancel path or GDAL progress callbacks.
 
 **Regression tests:**
-- `test_compute_single_link_edges.py` — parametrized EIRP/`prx_dbm`/`margin_db`
-  assertions; terminal-height out-of-range skip path.
-- `test_elevation_south_up_flip.py` — south-up DEM flip path produces a
-  contiguous array with correct values; short-distance `terrain_profile` edge
-  case.
+- `test_tile_merge_stats_timeout.py` — make `ComputeStatistics` sleep longer
+  than the timeout; assert `clip_and_merge_tiles` returns within a bounded
+  time rather than waiting for the thread.
 
-#### Add type hints to `antenna.py`, `nowires.py`, and `radio.py`
+#### Reject non-finite antenna-pattern values and handle UTF-8 BOM
 
-`nowires.py` and `radio.py` are now fully typed (landed in v2.0.0). One
-function remains untyped: `clear_pattern_cache()` in `antenna.py:177` — the
-only function in the repo without annotations. Closing this gap enables
-`mypy --strict` on the full project. Pure refactor → PATCH.
+`float()` accepts `nan`/`inf`, which propagate through gain into NaN results;
+opening with `utf-8` (not `utf-8-sig`) can drop the first numeric row of an
+Excel-exported CSV.
 
-**Regression test:** `mypy --strict` passes on `antenna.py` after the fix.
-No new runtime tests needed; typecheck is the gate.
+- Require finite angles/gains and at least two numeric rows; open with
+  `utf-8-sig`.
+
+**Regression tests:**
+- `test_antenna_pattern_nonfinite.py` — NaN/Inf rows raise or are explicitly
+  skipped with a warning.
+- `test_antenna_pattern_bom.py` — BOM-prefixed CSV preserves its first row.
+
+#### Enforce per-tile download budget and validate Retry-After
+
+The wall-clock budget is checked only between attempts, not inside the read
+loop; a slow trickle can exceed it indefinitely. A huge/negative/infinite
+`Retry-After` can sleep unbounded or raise outside the retry handler.
+
+- Check the deadline in the streaming loop; clamp/validate `Retry-After` to the
+  remaining budget and handle malformed values with bounded backoff.
+
+**Regression tests:**
+- `test_tile_download_budget.py` — fake response crossing the budget aborts
+  and removes the temporary file.
+- `test_retry_after_validation.py` — `-1`, `inf`, and a huge value do not raise
+  or sleep unbounded.
+
+#### Keep progress monotonic
+
+Coverage starts at 20 and inner execution reports 0–80; Comparison sets 10
+before Panel A, lets it reach 80, then sets 45 before Panel B.
+
+- Map inner progress into each stage's allocated range and assert monotonic
+  updates.
+
+**Regression tests:**
+- `test_progress_monotonic.py` — fake feedback records `setProgress`; assert
+  non-decreasing values for Coverage and Comparison.
+
+### Tests, CI, and release engineering
+
+#### Close the QGIS/GDAL and Windows test gaps
+
+- Mark the QGIS-dependent tests in `test_batch_params.py` and
+  `test_comparison_add_params.py` with `qgis_integration`, and the GDAL-only
+  geometry tests in `test_tile_download_base_extended.py` with
+  `gdal_integration`; or run the full unit suite inside the QGIS container.
+  Otherwise those tests skip in the unit job and are never selected by the
+  marker-based integration job.
+- Replace `test_coverage_pool_extended.py`'s environment-dependent
+  `should_use_multiprocessing(os_name="nt") is False` assertion and the stale
+  source-grep Windows tests with behavioral tests that monkeypatch interpreter
+  discovery. Add a Windows unit-test job.
+
+**Regression tests:**
+- `test_ci_gate_markers.py` — meta-test fails if QGIS/GDAL-gated tests are
+  skipped in both jobs.
+- Parametrized Windows multiprocessing tests for helper-found/helper-absent.
+
+#### Gate manual releases on the requested tag
+
+On `workflow_dispatch`, the reusable `tests.yml`/`integration.yml` calls run at
+the caller ref (normally `main`), while the release job checks out `inputs.tag`.
+Add a `ref` input to the reusable workflows and pass the resolved tag, or drop
+`workflow_dispatch` and rely on tag pushes; alternatively fail unless the tested
+SHA equals the tag SHA.
+
+**Regression test:** workflow-lint/CI test that a dispatched tag differing from
+the branch commit causes tests/integration to check out the tag.
+
+#### Fix the version-check label re-fetch endpoint
+
+`version-check.yml` calls `/pulls/{n}/labels`; GitHub's documented label endpoint
+is `/issues/{n}/labels`. Confirm this against the GitHub REST docs, then switch
+endpoints, grant the needed read permission, and add `labeled`/`unlabeled` PR
+trigger types. The failure is currently hidden by `2>/dev/null || echo`, so
+late-applied labels do not affect reruns.
+
+**Regression test:** mocked API/workflow test asserting the current labels are
+read and the gate responds to label changes.
+
+### Documentation and scripts
+
+#### Clarify the N0-decouple semantics
+
+The UI label and user guide say the k preset affects “Fresnel display only”
+when decoupled, but k is still forwarded to ITM. The changelog describes
+decoupling as keeping N0 independent, not making k display-only.
+
+- Decide which is correct. If k still belongs in ITM, fix the label and both
+  docs; if display-only is intended, change propagation and document the
+  behavior change.
+
+**Regression tests:**
+- `test_decouple_n0_contract.py` — locks either unchanged ITM loss for
+  decoupled k values or the documented display-only behavior.
+
+#### Bring `Technical_Documentation.md` module paths current
+
+The shipped technical reference still lists `coverage/engine.py`,
+`coverage/compute.py`, `coverage/pool.py`, and `coverage_pool`, but the package
+is `radio_coverage/`. Replace the old paths and add a documentation-link check.
+
+**Regression test:**
+- `test_docs_module_paths.py` — assert referenced plugin module paths exist.
+
+#### Fix or retire `scripts/export_project.py`
+
+The script claims portable relative paths but adds an absolute raster path and
+writes the `.qgz` without setting relative-path storage. Copy the raster before
+layer creation and set `Paths/Absolute=False`, or remove the legacy script in
+favor of the v3.4.0 Export Portable Project feature.
+
+**Regression test:**
+- `test_export_project_relative_paths.py` — open the generated `.qgz` and
+  assert the raster source is relative and portable; reuse the planned test
+  from v3.4.0.
 
 ---
 
-## v3.1.0 — MINOR: dataclass migration and proxy auth
+## v3.2.0 — MINOR: dataclass migration and proxy auth
 
 New public functionality (MINOR per SemVer 2.0.0 §7). These items cannot ship
 under a PATCH version because they add new processing parameters or change
@@ -451,7 +440,7 @@ public function signatures.
 
 **Priority: ship early in this release.** This migration is a prerequisite for
 the `run_p2p_analysis` and `compute_coverage` decompositions planned for later
-(v3.2.0 cleanups) — the 19-arg helper calls block meaningful slicing. It also
+(v3.3.0 cleanups) — the 19-arg helper calls block meaningful slicing. It also
 stands alone as a robustness win (call-site fragility).
 
 Two functions still take 19 positional/keyword arguments, well past the point
@@ -504,17 +493,17 @@ Adds new processing parameters → MINOR. One PR.
 
 ---
 
-## v3.2.0 — MINOR: decompositions, coverage UX, and P.530
+## v3.3.0 — MINOR: decompositions, coverage UX, and P.530
 
 Decompositions (pure refactor → PATCH) bundled with the P.530 feature (MINOR)
-and coverage/palette UX (MINOR). The decompositions depend on the v3.1.0
+and coverage/palette UX (MINOR). The decompositions depend on the v3.2.0
 dataclass migration landing first.
 
 ### Cleanups (PATCH — bundled in this release)
 
 #### Decompose `run_p2p_analysis` into pipeline stages
 
-**Depends on:** v3.1.0 dataclass migration (the 19-arg `_write_p2p_output_layers`
+**Depends on:** v3.2.0 dataclass migration (the 19-arg `_write_p2p_output_layers`
 call becomes a one-liner once `P2PAnalysisParams` is passed).
 
 `p2p/compute.py:86-260` is 174 lines of straight-line code that mixes nine
@@ -552,7 +541,7 @@ output. No new tests needed — decomposition preserves the public signature.
 
 #### Decompose `compute_coverage` into pipeline stages
 
-**Depends on:** v3.1.0 dataclass migration (the 30+ positional/keyword arguments
+**Depends on:** v3.2.0 dataclass migration (the 30+ positional/keyword arguments
 bundle into `CoverageAnalysisParams` first).
 
 **Affected by v2.0.0:** `_build_rx_ground_grid` (lines 37–65) is removed in the
@@ -689,7 +678,7 @@ keywords.
 
 ---
 
-## v3.3.0 — MINOR: best-server, export, antenna patterns, P.526 diffraction
+## v3.4.0 — MINOR: best-server, export, antenna patterns, P.526 diffraction
 
 Four high-impact features that share the "new algorithm + new output" pattern,
 plus a standards-grade P.526 diffraction diagnostic.
@@ -850,7 +839,7 @@ and unit-testable without a QGIS runtime.
 #### Diffraction-loss obstruction breakdown (diagnostic) per ITU-R P.526
 
 ITM already accounts for diffraction in the predicted loss via its internal
-knife-edge + smooth-earth (Vogler 3-radii) blend in `itm/propagation.py`, but
+knife-edge + smooth-earth (Vogler 3-radii) blend in `pyitm_ng/propagation.py`, but
 that model operates on **smoothed horizon geometry** — it does not identify
 individual terrain peaks. Pathloss, Radio Mobile, and professional RF-planning
 tools (Atoll, ICS Telecom) show the per-obstacle breakdown as a diagnostic
@@ -874,7 +863,7 @@ Deygout/Bullington/Epstein-Peterson heuristics — explanatory depth that does
 
 2. **Single knife-edge diffraction** — per-obstacle loss via `J(ν)` Fresnel
    integral (P.526 §3.1, Eq. 4-6), where ν = h × √(2/λ × (1/d₁ + 1/d₂)). The
-   ITM codebase already has `fresnel_integral()` in `itm/propagation.py:49`
+   ITM codebase already has `fresnel_integral()` in `pyitm_ng/propagation.py:49`
    (TN101 approximation); reuse or re-derive from the same Abramowitz & Stegun
    rational approximation that P.526 references.
 
@@ -923,7 +912,7 @@ Deygout/Bullington/Epstein-Peterson heuristics — explanatory depth that does
   `atan()` functions already available via `math` / `numpy`.
 
 **Classification:** additive report/chart content with no change to the ITM
-loss prediction → MINOR per AGENTS.md. Shipped in v3.3.0 alongside the other
+loss prediction → MINOR per AGENTS.md. Shipped in v3.4.0 alongside the other
 diagnostic/polish features.
 
 **Regression tests:**
@@ -956,8 +945,8 @@ item; the bottleneck addressed here is the per-pixel ITM loop, which remains.
 Coverage generation time is dominated by the per-pixel ITM computation, not by
 the QGIS plumbing. `radio_coverage/_executor.py` maps pixel chunks across a
 `ProcessPoolExecutor`; each task samples a terrain line and runs the pure-Python
-Longley–Rice port in `itm/` (`compute_itm_p2p` →
-`itm/propagation.py`, `itm/variability.py`, `itm/terrain.py`). The interpreted
+Longley–Rice port in `pyitm_ng/` (`compute_itm_p2p` →
+`pyitm_ng/propagation.py`, `pyitm_ng/variability.py`, `pyitm_ng/terrain.py`). The interpreted
 inner loop is the bottleneck; the surrounding multiprocessing, chunking
 (`_dynamic_chunk_size`), and shared-memory grid are already efficient.
 
@@ -982,7 +971,7 @@ fallback** so the plugin still loads where a compiled artifact isn't available
 machine — and gate the bundling/packaging decision in `release.yml` accordingly.
 
 **Option A — bind to the NTIA/itm C++ reference (fastest, most authoritative).** *(MINOR — new native build dependency, per-platform binary matrix, and golden-test re-baseline.)*
-The bundled `itm/` is a pure-Python port whose documented upstream is the NTIA
+The bundled `pyitm_ng/` is a pure-Python port whose documented upstream is the NTIA
 ITM C++ implementation (see `NOTICE.md`: NTIA/itm → tedaks/itm → tedaks/pyitm).
 That reference exposes a clean `extern "C"` ABI — `ITM_P2P_TLS(h_tx, h_rx,
 pfl[], climate, N_0, f__mhz, pol, epsilon, sigma, mdvar, time, location,
@@ -1024,7 +1013,7 @@ prebuilt-binary matrix** in `release.yml` (or an opt-in download), heavier than
 Option B. This adds a build dependency the project does not currently have.
 
 **Option B — mypyc-compile the existing Python port as-is (lowest effort, ~15%).**
-`itm/` compiles cleanly with zero source changes (verified: all 7 modules → `.so`,
+`pyitm_ng/` compiles cleanly with zero source changes (verified: all 7 modules → `.so`,
 bit-identical output), keeps one implementation (no FFI, no second language), and
 `mypyc` is already in the toolchain. But the **measured gain is only ~1.15×**
 (see baseline above) because the numpy-on-small-arrays hot spots are untouched,
@@ -1035,8 +1024,8 @@ is judged sufficient.
 
 **Option C — de-numpy the hot spots, then mypyc-compile (higher ceiling, no FFI).**
 The reason Option B caps at ~15% is numpy overhead on 101-element arrays. Rewrite
-the small-array hot functions — `compute_delta_h` (`itm/terrain.py:73`, ~23% of
-per-call time), `linear_least_squares_fit` (`itm/variability.py:83`),
+the small-array hot functions — `compute_delta_h` (`pyitm_ng/terrain.py:73`, ~23% of
+per-call time), `linear_least_squares_fit` (`pyitm_ng/variability.py:83`),
 `find_horizons`, `smooth_earth_diffraction` — as **pure scalar Python loops** over
 the profile (no `np.sum`/`np.dot`/`np.std` on tiny arrays). Interpreted, that may
 be a wash or slightly slower; **compiled with mypyc it is the sweet spot** — a
@@ -1089,8 +1078,8 @@ additive packaging and test-surface work, not a pure optimization.
 - **ITU-R P.1812 as an alternative point-to-area model** — a second propagation
   engine lets users cross-check ITM against the modern European
   terrestrial/broadcast model (30 MHz – 6 GHz, location-percentage based, widely
-  used for DTT planning). Would live beside `itm/` as an isolated
-  pure-computation package (same `import-linter` "no qgis" contract as `itm/`)
+  used for DTT planning). Would live beside `pyitm_ng/` as an isolated
+  pure-computation package (same `import-linter` "no qgis" contract as `pyitm_ng/`)
   and be selectable per algorithm. **Heavy:** P.1812 pulls in P.526 diffraction,
   clutter handling, and troposcatter — a substantial implementation effort.
   MINOR, but scope a full spec before committing.

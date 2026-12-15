@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Tests for download_tile_with_retry covering missed lines in tile_download_base.py."""
@@ -10,6 +9,7 @@ import urllib.error
 from unittest.mock import mock_open, patch
 
 import pytest
+
 import tile_download_base as tdb
 
 try:
@@ -25,8 +25,9 @@ except ImportError:
 
 def _has_real_gdal():
     try:
-        from osgeo import gdal
         from unittest.mock import MagicMock as _MM
+
+        from osgeo import gdal
         return not isinstance(gdal, _MM)
     except ImportError:
         return False

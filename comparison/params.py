@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -30,8 +29,8 @@ from NoWires.antenna import CUSTOM_ANTENNA_PRESET_INDEX
 from NoWires.clutter import clutter_override_value
 from NoWires.clutter.context import BuildingType, ClutterModel
 from NoWires.constants import (
-    POLARIZATION_NAMES,
     GRID_SIZE_PRESETS,
+    POLARIZATION_NAMES,
     WGS84_CRS,
 )
 from NoWires.radio import (
@@ -208,7 +207,8 @@ OUTPUT_CONSTANTS = {
 }
 
 
-def _num_param(name, desc, type=QgsProcessingParameterNumber.Type.Double, **kw):
+# Mirrors the QgsProcessingParameterNumber constructor keyword.
+def _num_param(name, desc, type=QgsProcessingParameterNumber.Type.Double, **kw):  # noqa: A002
     return QgsProcessingParameterNumber(name, desc, type=type, **kw)
 
 

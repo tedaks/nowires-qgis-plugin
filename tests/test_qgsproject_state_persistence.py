@@ -1,10 +1,10 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
 """Verify QgsProject state persistence used by NoWires algorithms."""
 
 import os
+
 import pytest
 
 try:
@@ -49,7 +49,7 @@ class TestQgsProjectStatePersistence:
         assert result == "default_val"
 
     def test_base_algorithm_post_process_writes_entries(self, qgis_app):
-        from NoWires.base_algorithm import ENTRY_KEY_LAST_DEM, ENTRY_KEY_LAST_COVERAGE
+        from NoWires.base_algorithm import ENTRY_KEY_LAST_COVERAGE, ENTRY_KEY_LAST_DEM
         alg = type("TestAlg", (), {
             "_raster_layer_ids": ["layer_1", "layer_2"],
             "_dem_layer_id": "dem_layer_id",

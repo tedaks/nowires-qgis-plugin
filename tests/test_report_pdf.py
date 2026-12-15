@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Tests for the PDF report writer.
@@ -14,7 +13,6 @@ import sys
 import pytest
 
 from NoWires.report.pdf import write_report_pdf
-
 
 _PAYLOAD = {
     "status": {"summary": "Smoke"},

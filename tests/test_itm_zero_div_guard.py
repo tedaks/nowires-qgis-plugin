@@ -1,31 +1,30 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
-"""Regression tests for zero-division guards in ITM propagation (bugs I7, N8)."""
+"""Degenerate-input behaviour for the bundled ITM propagation helpers (bugs I7, N8)."""
 
 import cmath
 import math
 
+import pytest
 
-from itm.propagation import knife_edge_diffraction, longley_rice
-
-
-def test_knife_edge_diffraction_colocated_returns_zero():
-    """I7: d_nlos==0 with d_hzn==[0,0] must return 0.0, not ZeroDivisionError."""
-    # d_ML = 0+0 = 0, d_nlos = d__meter - d_ML = 0 when d__meter=0
-    result = knife_edge_diffraction(
-        d__meter=0.0,
-        f__mhz=900.0,
-        a_e__meter=8_500_000.0,
-        theta_los=0.0,
-        d_hzn__meter=[0.0, 0.0],
-    )
-    assert result == 0.0
+from NoWires.pyitm_ng.propagation import knife_edge_diffraction, longley_rice
 
 
-def test_knife_edge_diffraction_d_nlos_negative_returns_zero():
-    """I7: d_nlos<0 (LOS path) must return 0.0 without ZeroDivisionError."""
+def test_knife_edge_diffraction_colocated_raises():
+    """I7: d_hzn==[0,0] with d__meter==0 divides by zero; the entry points reject it."""
+    with pytest.raises(ZeroDivisionError):
+        knife_edge_diffraction(
+            d__meter=0.0,
+            f__mhz=900.0,
+            a_e__meter=8_500_000.0,
+            theta_los=0.0,
+            d_hzn__meter=[0.0, 0.0],
+        )
+
+
+def test_knife_edge_diffraction_d_nlos_negative_returns_nan():
+    """I7: d_nlos<0 (LOS path) yields a nan Fresnel integral (C++ IEEE semantics)."""
     d__meter = 500.0
     d_hzn = [300.0, 300.0]  # d_ML > d, so d_nlos < 0
     result = knife_edge_diffraction(
@@ -35,7 +34,7 @@ def test_knife_edge_diffraction_d_nlos_negative_returns_zero():
         theta_los=0.0,
         d_hzn__meter=d_hzn,
     )
-    assert result == 0.0
+    assert math.isnan(result)
 
 
 def test_knife_edge_diffraction_normal_path_still_works():
@@ -116,21 +115,21 @@ def _build_longley_rice_params_for_n8():
     N_s = 301.0
     delta_h__meter = 0.0
 
-    from itm._constants import MODE__P2P
+    from NoWires.pyitm_ng._constants import MODE__P2P
 
-    return dict(
-        theta_hzn=theta_hzn,
-        f__mhz=f,
-        Z_g=Z_g,
-        d_hzn__meter=d_hzn,
-        h_e__meter=h_e,
-        gamma_e=gamma_e,
-        N_s=N_s,
-        delta_h__meter=delta_h__meter,
-        h__meter=(target_h, target_h),
-        d__meter=d__meter,
-        mode=MODE__P2P,
-    )
+    return {
+        "theta_hzn": theta_hzn,
+        "f__mhz": f,
+        "Z_g": Z_g,
+        "d_hzn__meter": d_hzn,
+        "h_e__meter": h_e,
+        "gamma_e": gamma_e,
+        "N_s": N_s,
+        "delta_h__meter": delta_h__meter,
+        "h__meter": (target_h, target_h),
+        "d__meter": d__meter,
+        "mode": MODE__P2P,
+    }
 
 
 def test_longley_rice_dsml_eq_d0_no_zero_div():
@@ -149,17 +148,17 @@ def test_longley_rice_dsml_eq_d0_finite_result():
     assert A_ref >= 0.0 or A_ref > -200.0  # sanity: not wildly negative
 
 
-def test_knife_edge_diffraction_one_zero_horizon():
-    """I7: d_nlos==0 when only one horizon is zero."""
+def test_knife_edge_diffraction_one_zero_horizon_raises():
+    """I7: a zero horizon makes d_nlos==0 -> division by zero."""
     a_e = 8_500_000.0
     d_hzn = [0.0, math.sqrt(2.0 * 10.0 * a_e)]
     d_ML = d_hzn[0] + d_hzn[1]
     # d__meter == d_ML => d_nlos == 0
-    result = knife_edge_diffraction(
-        d__meter=d_ML,
-        f__mhz=900.0,
-        a_e__meter=a_e,
-        theta_los=0.0,
-        d_hzn__meter=d_hzn,
-    )
-    assert result == 0.0
+    with pytest.raises(ZeroDivisionError):
+        knife_edge_diffraction(
+            d__meter=d_ML,
+            f__mhz=900.0,
+            a_e__meter=a_e,
+            theta_los=0.0,
+            d_hzn__meter=d_hzn,
+        )

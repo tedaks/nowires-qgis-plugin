@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -25,25 +24,39 @@ attribution details.
 """
 
 import logging
+
 from qgis.core import QgsProcessingException
+
 from NoWires.base_algorithm import NoWiresAlgorithm, install_constants
+from NoWires.clutter import ensure_clutter_grid_for_area
+from NoWires.comparison.add_params import add_comparison_params, add_panel_params
+from NoWires.comparison.outputs import (
+    compute_delta_summary,
+    load_comparison_layers,
+    write_comparison_html_report,
+    write_coverage_raster,
+    write_delta_raster,
+)
+from NoWires.comparison.panel import run_panel_coverage
+from NoWires.comparison.params import (
+    DELTA_STYLE_OPTIONS,
+    GRID_SIZE_PRESETS,
+    OUTPUT_CONSTANTS,
+    PANEL_A_CONSTANTS,
+    PANEL_B_CONSTANTS,
+    make_panel_config,
+)
+from NoWires.comparison.reporting import (
+    build_delta_info,
+    build_panel_info,
+    report_comparison_results,
+    resolve_output_paths,
+    validate_panels,
+)
 from NoWires.constants import WGS84_CRS
 from NoWires.dem_downloader import ensure_dem_for_area
 from NoWires.elevation import ElevationGrid
 from NoWires.geo_bounds import aoi_padding_deg, coverage_bounds
-from NoWires.comparison.params import (
-    GRID_SIZE_PRESETS, DELTA_STYLE_OPTIONS,
-    PANEL_A_CONSTANTS, PANEL_B_CONSTANTS, OUTPUT_CONSTANTS, make_panel_config)
-from NoWires.comparison.add_params import add_panel_params, add_comparison_params
-from NoWires.comparison.outputs import (
-    write_coverage_raster, write_delta_raster,
-    write_comparison_html_report, compute_delta_summary,
-    load_comparison_layers)
-from NoWires.clutter import ensure_clutter_grid_for_area
-from NoWires.comparison.panel import run_panel_coverage
-from NoWires.comparison.reporting import (
-    build_panel_info, build_delta_info, report_comparison_results,
-    validate_panels, resolve_output_paths)
 from NoWires.temp_manager import TempDirManager
 
 logger = logging.getLogger(__name__)
@@ -79,8 +92,8 @@ class CoverageComparisonAlgorithm(NoWiresAlgorithm):
 
         panel_a_freq = self.parameterAsDouble(parameters, self.PANEL_A_FREQ_MHZ, context)
         panel_b_freq = self.parameterAsDouble(parameters, self.PANEL_B_FREQ_MHZ, context)
-        self._layer_tree_group_name = "NoWires — Comparison {:.0f} vs {:.0f} MHz".format(
-            panel_a_freq, panel_b_freq)
+        self._layer_tree_group_name = (
+            f"NoWires — Comparison {panel_a_freq:.0f} vs {panel_b_freq:.0f} MHz")
 
         tx_point_a = self.parameterAsPoint(parameters, self.PANEL_A_POINT, context, crs=crs4326)
         tx_point_b = self.parameterAsPoint(parameters, self.PANEL_B_POINT, context, crs=crs4326)
@@ -103,8 +116,8 @@ class CoverageComparisonAlgorithm(NoWiresAlgorithm):
             self.parameterAsEnum(parameters, self.PANEL_B_GRID_SIZE, context)]
         if gs_a != gs_b:
             raise QgsProcessingException(
-                "Panel A grid size ({}) and Panel B grid size ({}) "
-                "must match.".format(gs_a, gs_b))
+                f"Panel A grid size ({gs_a}) and Panel B grid size ({gs_b}) "
+                "must match.")
 
         feedback.pushInfo("Downloading DEM data...")
         feedback.setProgress(2)
@@ -221,10 +234,10 @@ class CoverageComparisonAlgorithm(NoWiresAlgorithm):
                             Path(output_report_path),
                             panel_a_info, panel_b_info, delta_info)
                     except OSError as exc:
-                        feedback.pushWarning("Could not write comparison report: {}".format(exc))
+                        feedback.pushWarning(f"Could not write comparison report: {exc}")
                     else:
                         feedback.pushInfo(
-                            "Comparison report written to: {}".format(output_report_path))
+                            f"Comparison report written to: {output_report_path}")
 
                 feedback.setProgress(100)
                 return {

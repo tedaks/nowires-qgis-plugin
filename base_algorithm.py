@@ -1,18 +1,19 @@
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
+import contextlib
 import os
 
+from qgis.core import Qgis, QgsLayerTreeGroup, QgsProcessingAlgorithm, QgsProject
 from qgis.PyQt.QtCore import QCoreApplication
 from qgis.PyQt.QtGui import QIcon
-from qgis.core import Qgis, QgsLayerTreeGroup, QgsProcessingAlgorithm, QgsProject
 
 ENTRY_KEY_LAST_DEM = "last_dem_layer_id"
 ENTRY_KEY_LAST_COVERAGE = "last_coverage_layer_id"
 
 
 def _open_report(path):
-    from qgis.PyQt.QtGui import QDesktopServices
     from qgis.PyQt.QtCore import QUrl
+    from qgis.PyQt.QtGui import QDesktopServices
     QDesktopServices.openUrl(QUrl.fromLocalFile(path))
 
 
@@ -99,14 +100,15 @@ class NoWiresAlgorithm(QgsProcessingAlgorithm):
                 project.writeEntry("NoWires", entry_key, layer_id)
         summary = getattr(self, "_run_summary", None)
         if summary is not None:
-            try:
-                from qgis.utils import iface
+            # Message-bar polish must never break an otherwise completed run.
+            with contextlib.suppress(Exception):
                 from qgis.PyQt.QtWidgets import QAction
+                from qgis.utils import iface
                 report_path = summary.get("report_html_path")
                 msg = summary.get("text", "NoWires analysis complete.")
                 duration = summary.get("duration", 0.0)
                 if duration > 0:
-                    msg += " ({:.1f} s)".format(duration)
+                    msg += f" ({duration:.1f} s)"
                 widget = iface.messageBar().createMessage("NoWires", msg)
                 if report_path:
                     open_action = QAction("View report", widget)
@@ -114,6 +116,4 @@ class NoWiresAlgorithm(QgsProcessingAlgorithm):
                         lambda checked=False, path=report_path: _open_report(path))
                     widget.addAction(open_action)
                 iface.messageBar().pushWidget(widget, Qgis.MessageLevel.Info, duration=8)
-            except Exception:
-                pass
         return {}

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -22,7 +21,6 @@ from qgis.PyQt.QtCore import QEvent, Qt
 from qgis.PyQt.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from NoWires.radio_coverage.palette import build_legend_entries
-
 
 LEGEND_OBJECT_NAME = "NoWiresCoverageLegend"
 
@@ -62,7 +60,7 @@ class CoverageLegendWidget(QFrame):
             layout.addLayout(self._build_entry_row(threshold_dbm, rgba, label))
 
         footer = QLabel(
-            "RX sensitivity: {:.0f} dBm".format(rx_sensitivity_dbm),
+            f"RX sensitivity: {rx_sensitivity_dbm:.0f} dBm",
             self,
         )
         footer.setStyleSheet("color: rgba(225, 232, 240, 170); padding-top: 4px;")
@@ -80,12 +78,11 @@ class CoverageLegendWidget(QFrame):
         swatch = QWidget(self)
         swatch.setFixedSize(16, 16)
         swatch.setStyleSheet(
-            "background-color: rgba({r}, {g}, {b}, {a}); border-radius: 3px;".format(
-                r=rgba[0], g=rgba[1], b=rgba[2], a=rgba[3]
-            )
+            f"background-color: rgba({rgba[0]}, {rgba[1]}, {rgba[2]}, {rgba[3]}); "
+            f"border-radius: 3px;"
         )
 
-        threshold = QLabel("\u2265 {:.0f} dBm".format(threshold_dbm), self)
+        threshold = QLabel(f"\u2265 {threshold_dbm:.0f} dBm", self)
         threshold.setMinimumWidth(74)
 
         name = QLabel(label, self)

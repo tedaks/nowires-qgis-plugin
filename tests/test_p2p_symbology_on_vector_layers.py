@@ -1,16 +1,16 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
 """Verify p2p_symbology functions apply correctly to real QgsVectorLayers."""
 
 import os
+
 import pytest
 
 try:
     from qgis.core import (
-        QgsVectorLayer,
         QgsRuleBasedRenderer,
+        QgsVectorLayer,
     )
     _HAS_QGIS = bool(os.environ.get("QGIS_PREFIX_PATH"))
 except ImportError:
@@ -88,7 +88,7 @@ class TestFresnelPolygonSymbology:
         apply_fresnel_polygon_symbology(layer)
         renderer = layer.renderer()
         assert isinstance(renderer, QgsRuleBasedRenderer), \
-            "Expected QgsRuleBasedRenderer, got {}".format(type(renderer).__name__)
+            f"Expected QgsRuleBasedRenderer, got {type(renderer).__name__}"
 
     def test_polygon_renderer_has_type_rules(self, qgis_app, tmp_path):
         from NoWires.p2p.symbology import apply_fresnel_polygon_symbology

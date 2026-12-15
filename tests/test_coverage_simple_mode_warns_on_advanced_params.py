@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -50,19 +49,19 @@ def _run_with_params(engine, monkeypatch, feedback, **kwargs):
 
     monkeypatch.setattr(coverage_executor, "_itm_worker", worker)
 
-    defaults = dict(
-        elev_grid=_DummyGrid(),
-        tx_lat=0.0,
-        tx_lon=0.0,
-        tx_h_m=30.0,
-        rx_h_m=10.0,
-        f_mhz=900.0,
-        radius_km=0.01,
-        grid_size=3,
-        clutter_enabled=True,
-        clutter_model="simple",
-        feedback=feedback,
-    )
+    defaults = {
+        "elev_grid": _DummyGrid(),
+        "tx_lat": 0.0,
+        "tx_lon": 0.0,
+        "tx_h_m": 30.0,
+        "rx_h_m": 10.0,
+        "f_mhz": 900.0,
+        "radius_km": 0.01,
+        "grid_size": 3,
+        "clutter_enabled": True,
+        "clutter_model": "simple",
+        "feedback": feedback,
+    }
     defaults.update(kwargs)
     return engine.compute_coverage(**defaults)
 

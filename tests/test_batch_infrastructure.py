@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -46,11 +45,11 @@ def _make_params_with_elev(profile=None):
 
 
 def _make_tx_def(lat=14.5, lon=121.0, height=10.0):
-    return dict(lat=lat, lon=lon, height=height)
+    return {"lat": lat, "lon": lon, "height": height}
 
 
 def _make_rx_def(lat=14.501, lon=121.001, height=2.0):
-    return dict(lat=lat, lon=lon, height=height)
+    return {"lat": lat, "lon": lon, "height": height}
 
 
 def _valid_itm_result(loss_db=120.0):

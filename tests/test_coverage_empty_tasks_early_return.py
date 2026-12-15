@@ -1,8 +1,8 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
-import numpy as np
 from unittest.mock import MagicMock
+
+import numpy as np
 
 
 def test_compute_coverage_returns_none_on_empty_tasks():

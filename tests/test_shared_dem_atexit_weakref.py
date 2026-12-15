@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -28,6 +27,7 @@ def test_shared_dem_grid_registers_weak_ref_not_bound_method():
 def test_shared_dem_grid_release_removes_from_pending():
     """Calling release() must remove the entry from _pending_releases."""
     import numpy as np
+
     from shared_dem_grid import SharedDEMGrid, _pending_releases
 
     grid = np.ones((4, 4), dtype=np.float32)
@@ -48,6 +48,7 @@ def test_shared_dem_grid_atexit_registered_once():
     shared_dem_grid._atexit_registered = False
 
     import numpy as np
+
     from shared_dem_grid import SharedDEMGrid
 
     grid1 = np.ones((4, 4), dtype=np.float32)

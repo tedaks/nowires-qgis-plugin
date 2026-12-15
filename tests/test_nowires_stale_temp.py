@@ -1,10 +1,10 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 
 import os
 import tempfile
 from unittest import mock
+
 from NoWires.nowires import _stale_temp_dir_count
 
 

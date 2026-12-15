@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Regression test: BEL must be computed in simple-clutter mode for P2P/Batch."""
@@ -25,8 +24,9 @@ def test_simple_mode_bel_populated_when_enabled():
         frequency_mhz=900.0, enabled=True, context=ctx,
     )
     assert result.total_with_bel_db > result.total_loss_db, (
-        "total_with_bel_db ({}) must exceed total_loss_db ({}) when BEL enabled in simple mode"
-        .format(result.total_with_bel_db, result.total_loss_db)
+        f"total_with_bel_db ({result.total_with_bel_db}) must exceed "
+        f"total_loss_db ({result.total_loss_db}) when BEL enabled in simple mode"
+
     )
     assert result.rx_bel_db > 0.0, (
         "rx_bel_db must be > 0 when BEL is enabled"

@@ -1,11 +1,9 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
 """Regression tests for coverage opacity slider feature."""
 
 import os
-
 
 PLUGIN_DIR = os.path.join(os.path.dirname(__file__), "..")
 OPACITY_SOURCE = os.path.join(PLUGIN_DIR, "radio_coverage/opacity.py")
@@ -16,12 +14,13 @@ LEGEND_SOURCE = os.path.join(PLUGIN_DIR, "radio_coverage/legend.py")
 
 
 def _text(path):
-    with open(path, "r", encoding="utf-8") as handle:
+    with open(path, encoding="utf-8") as handle:
         return handle.read()
 
 
 def _coverage_text():
-    """Coverage algorithm source spans coverage.py + _coverage_helpers.py after the v1.7.0 split."""
+    """Coverage algorithm source spans coverage.py + _coverage_helpers.py
+    after the v1.7.0 split."""
     return _text(COVERAGE_SOURCE) + "\n" + _text(COVERAGE_HELPERS_SOURCE)
 
 
@@ -107,7 +106,8 @@ def test_opacity_dialog_refreshes_map_canvas():
 def test_plugin_imports_opacity_module():
     source = _text(PLUGIN_SOURCE)
     assert (
-        "from NoWires.radio_coverage.opacity import find_latest_coverage_layer, CoverageOpacityDialog"
+        ("from NoWires.radio_coverage.opacity import CoverageOpacityDialog, "
+         "find_latest_coverage_layer")
         in source
     )
 

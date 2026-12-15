@@ -1,16 +1,16 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
 """Property-based tests for fresnel.py using hypothesis."""
 
 import math
+
 import numpy as np
 import pytest
-from hypothesis import given, settings, assume
+from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
-from fresnel import fresnel_radius, earth_bulge, fresnel_profile_analysis
+from fresnel import earth_bulge, fresnel_profile_analysis, fresnel_radius
 
 
 class TestFresnelRadiusProperties:

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -11,8 +10,9 @@ import numpy as np
 
 def test_finalizer_logs_permission_error_on_unlink(caplog, monkeypatch):
     """_final_cov_pool should log PermissionError (OSError) at DEBUG level."""
-    import radio_coverage.pool as rcp
     from unittest.mock import MagicMock
+
+    import radio_coverage.pool as rcp
 
     caplog.set_level(logging.DEBUG, logger="NoWires.radio_coverage.pool")
 
@@ -39,8 +39,9 @@ def test_finalizer_logs_permission_error_on_unlink(caplog, monkeypatch):
 
 def test_finalizer_silently_ignores_filenotfound_on_unlink(caplog, monkeypatch):
     """FileNotFoundError on unlink is normal — no log entry should be emitted."""
-    import radio_coverage.pool as rcp
     from unittest.mock import MagicMock
+
+    import radio_coverage.pool as rcp
 
     caplog.set_level(logging.DEBUG, logger="NoWires.radio_coverage.pool")
 

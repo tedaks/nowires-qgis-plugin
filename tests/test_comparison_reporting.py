@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -9,11 +8,11 @@ import numpy as np
 import pytest
 
 from comparison.reporting import (
-    build_panel_info,
     build_delta_info,
-    validate_panels,
-    resolve_output_paths,
+    build_panel_info,
     report_comparison_results,
+    resolve_output_paths,
+    validate_panels,
 )
 
 
@@ -196,7 +195,9 @@ class TestResolveOutputPaths:
             def make_dir(self, name, persistent=False):
                 return "/unused"
         with tempfile.TemporaryDirectory() as tmpdir:
-            out_a, out_b, out_d = os.path.join(tmpdir, "a.tif"), os.path.join(tmpdir, "b.tif"), os.path.join(tmpdir, "d.tif")
+            out_a = os.path.join(tmpdir, "a.tif")
+            out_b = os.path.join(tmpdir, "b.tif")
+            out_d = os.path.join(tmpdir, "d.tif")
             ra, rb, rd, _, _ = resolve_output_paths(
                 tmpdir, out_a, out_b, out_d, None, FakeTmpMgr())
             assert ra == out_a
@@ -215,7 +216,8 @@ class TestReportComparisonResults:
         return FakeFeedback()
 
     @staticmethod
-    def _make_delta_info(improved=5, degraded=3, unchanged=92, min_d=-15.0, max_d=12.0, mean_d=-2.5):
+    def _make_delta_info(improved=5, degraded=3, unchanged=92,
+                         min_d=-15.0, max_d=12.0, mean_d=-2.5):
         return {
             "improved_pixels": improved,
             "improved_pct": 5.0,

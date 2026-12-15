@@ -6,25 +6,28 @@ Extracted from algorithm/coverage.py to keep the algorithm class within the
 300-line source-file cap and to give Phase 3's dataclass migration a stable
 extraction point for further coverage-side logic.
 """
+import contextlib
 import os
 
 from qgis.core import Qgis, QgsRasterLayer, QgsVectorLayer
 
 from NoWires.algorithm._project_paths import _project_or_temp_dir
 from NoWires.clutter import (
-    clutter_source_label, compute_terminal_clutter_losses,
+    clutter_source_label,
+    compute_terminal_clutter_losses,
     ensure_clutter_grid_for_area,
 )
 from NoWires.geo_bounds import aoi_padding_deg, coverage_bounds
 from NoWires.processing_utils import queue_layer_for_loading, register_destination_layer
 from NoWires.radio_coverage.coverage_grids import CoverageGrids
-from NoWires.three_d import remember_nowires_3d_layers
 from NoWires.radio_coverage.reporting import (
-    build_coverage_report_payload_for_grid, report_coverage_results,
+    build_coverage_report_payload_for_grid,
+    report_coverage_results,
     write_coverage_geotiff,
 )
 from NoWires.report.export import write_report_csv, write_report_html, write_report_json
 from NoWires.report.markers import write_single_marker
+from NoWires.three_d import remember_nowires_3d_layers
 
 
 def _build_clutter_context(p, clutter_grid, elev):
@@ -60,21 +63,19 @@ def _build_clutter_context(p, clutter_grid, elev):
             context=clutter_context)
     except Exception:
         if owns_grid:
-            try:
+            with contextlib.suppress(Exception):
                 clutter_grid_resolved.close()
-            except Exception:
-                pass
         raise
     return clutter_grid_resolved, clutter_context, clutter_source, tx_clutter_for_report, owns_grid
 
 
 def _push_report_link(feedback, report_path):
-    uri = "file://{}".format(report_path)
-    label = "Open report: {}".format(os.path.basename(report_path))
+    uri = f"file://{report_path}"
+    label = f"Open report: {os.path.basename(report_path)}"
     try:
-        feedback.pushCommandInfo("{} ({})".format(label, uri))
+        feedback.pushCommandInfo(f"{label} ({uri})")
     except AttributeError:
-        feedback.pushInfo("Report: {}".format(uri))
+        feedback.pushInfo(f"Report: {uri}")
 
 
 def _write_coverage_outputs(algorithm, parameters, context, feedback, p, result,
@@ -86,10 +87,14 @@ def _write_coverage_outputs(algorithm, parameters, context, feedback, p, result,
         coverage_dir = _project_or_temp_dir(
             algorithm._tmp, context, feedback, "coverage_prx")
         tif_path = os.path.join(coverage_dir, "coverage_prx.tif")
-    report_csv_path = algorithm.parameterAsFileOutput(parameters, algorithm.OUTPUT_REPORT_CSV, context)
-    report_json_path = algorithm.parameterAsFileOutput(parameters, algorithm.OUTPUT_REPORT_JSON, context)
-    report_html_path = algorithm.parameterAsFileOutput(parameters, algorithm.OUTPUT_REPORT_HTML, context)
-    report_pdf_path = algorithm.parameterAsFileOutput(parameters, algorithm.OUTPUT_REPORT_PDF, context)
+    report_csv_path = algorithm.parameterAsFileOutput(
+        parameters, algorithm.OUTPUT_REPORT_CSV, context)
+    report_json_path = algorithm.parameterAsFileOutput(
+        parameters, algorithm.OUTPUT_REPORT_JSON, context)
+    report_html_path = algorithm.parameterAsFileOutput(
+        parameters, algorithm.OUTPUT_REPORT_HTML, context)
+    report_pdf_path = algorithm.parameterAsFileOutput(
+        parameters, algorithm.OUTPUT_REPORT_PDF, context)
 
     report_payload, raster_grid, valid, summary = (
         build_coverage_report_payload_for_grid(
@@ -117,8 +122,7 @@ def _write_coverage_outputs(algorithm, parameters, context, feedback, p, result,
 
     write_coverage_geotiff(result.prx_grid, result.min_lat, result.max_lat,
                            result.min_lon, result.max_lon, tif_path)
-    layer_name = "Coverage ({:.0f} MHz, {:.0f} km, {}x{})".format(
-        p.f_mhz, p.radius_km, p.grid_size, p.grid_size)
+    layer_name = f"Coverage ({p.f_mhz:.0f} MHz, {p.radius_km:.0f} km, {p.grid_size}x{p.grid_size})"
     raster_layer = QgsRasterLayer(tif_path, layer_name)
     if raster_layer.isValid():
         dem_layer = QgsRasterLayer(dem_path, "NoWires DEM (GLO-30)")
@@ -152,13 +156,14 @@ def _write_coverage_outputs(algorithm, parameters, context, feedback, p, result,
             context.project(), dem_layer=dem_layer, coverage_layer=raster_layer)
     else:
         feedback.pushWarning(
-            "Could not load coverage raster layer: {}".format(raster_layer.error().summary()))
+            f"Could not load coverage raster layer: {raster_layer.error().summary()}")
     report_coverage_results(feedback, report_payload, raster_grid, valid, p.rx_sens,
                             summary=summary)
     pct_above = summary.get("pct_above_sensitivity", 0.0) if summary else 0.0
     algorithm._run_summary = {
         "text": "Coverage: {:.0f} MHz, {:.0f} km — {:.0f}% above {:.0f} dBm · {} tiles".format(
-            p.f_mhz, p.radius_km, pct_above, p.rx_sens, summary.get("tiles", "?") if summary else "?"),
+            p.f_mhz, p.radius_km, pct_above, p.rx_sens,
+            summary.get("tiles", "?") if summary else "?"),
         "report_html_path": report_html_path,
         "duration": summary.get("elapsed_s", 0.0) if summary else 0.0,
     }

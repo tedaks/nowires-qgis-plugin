@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -25,15 +24,18 @@ attribution details.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import math
 
 import numpy as np
-
 from osgeo import gdal
 
 from NoWires._bilinear import bilinear_sample, bilinear_sample_grid
-from NoWires._geo_utils import _interpolate_longitudes_shortest, sample_line_from_grid  # noqa: F401 re-export
+from NoWires._geo_utils import (  # noqa: F401 re-export
+    _interpolate_longitudes_shortest,
+    sample_line_from_grid,
+)
 from NoWires.constants import BYTES_PER_MEBIBYTE, EARTH_RADIUS_M
 
 logger = logging.getLogger(__name__)
@@ -92,7 +94,7 @@ class ElevationGrid:
     def __init__(self, dem_path: str) -> None:
         ds = gdal.Open(dem_path)
         if ds is None:
-            raise RuntimeError("Cannot open DEM: {}".format(dem_path))
+            raise RuntimeError(f"Cannot open DEM: {dem_path}")
 
         try:
             transform = ds.GetGeoTransform()
@@ -106,7 +108,7 @@ class ElevationGrid:
                 buf_type=gdal.GDT_Float32,
             )
             if data is None:
-                raise RuntimeError("Failed to read DEM band: {}".format(dem_path))
+                raise RuntimeError(f"Failed to read DEM band: {dem_path}")
             self.data: np.ndarray | None = np.asarray(data, dtype=np.float32)
             if nodata is not None:
                 self.data[self.data == nodata] = np.nan
@@ -114,7 +116,7 @@ class ElevationGrid:
             self.n_rows, self.n_cols = self.data.shape
             if self.n_rows == 0 or self.n_cols == 0:
                 raise RuntimeError(
-                    "DEM raster has zero rows/cols: {}".format(dem_path))
+                    f"DEM raster has zero rows/cols: {dem_path}")
             self.min_lon = transform[0]
             self.max_lon = self.min_lon + transform[1] * self.n_cols
             self.min_lat = transform[3] + transform[5] * self.n_rows
@@ -213,11 +215,9 @@ class ElevationGrid:
         return False
 
     def __del__(self):
-        try:
+        # __del__ must never raise; attribute errors during shutdown are expected.
+        with contextlib.suppress(Exception):
             if self.data is not None:
                 self.close()
-        except Exception:
-            pass
-
 
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Extended unit tests for radio.py — ITM bridge edge cases and validation."""
@@ -10,13 +9,13 @@ import numpy as np
 import pytest
 
 from NoWires.radio import (
+    ITM_MIN_SIGMA,
+    K_FACTOR_PRESETS,
     ITMResult,
     build_pfl,
     itm_p2p_loss,
     resolve_k_factor,
     validate_itm_input_ranges,
-    ITM_MIN_SIGMA,
-    K_FACTOR_PRESETS,
 )
 
 

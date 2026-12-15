@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -9,8 +8,8 @@ import math
 import numpy as np
 import pytest
 
-from fresnel import fresnel_radius, earth_bulge, fresnel_profile_analysis
 from constants import EARTH_RADIUS_M, FRESNEL_60PCT_FACTOR
+from fresnel import earth_bulge, fresnel_profile_analysis, fresnel_radius
 from NoWires.defaults import DEFAULT_K_FACTOR
 
 C_LIGHT = 299792458.0

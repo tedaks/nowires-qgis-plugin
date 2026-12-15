@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Regression test: ThreadPoolExecutor in tile_merge must be shut down properly."""
@@ -15,7 +14,8 @@ def test_tile_merge_executor_is_managed():
         source = f.read()
 
     assert "ThreadPoolExecutor" in source
-    has_with = "with ThreadPoolExecutor" in source or "with concurrent.futures.ThreadPoolExecutor" in source
+    has_with = ("with ThreadPoolExecutor" in source
+                or "with concurrent.futures.ThreadPoolExecutor" in source)
     has_shutdown_called = "shutdown()" in source
     assert has_with or has_shutdown_called, (
         "ThreadPoolExecutor must use 'with' statement or call shutdown()"

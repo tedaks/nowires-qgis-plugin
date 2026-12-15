@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -24,9 +23,7 @@ import math
 
 import numpy as np
 
-from NoWires.constants import EARTH_RADIUS_M
-from NoWires.constants import FRESNEL_60PCT_FACTOR
-from NoWires.constants import MHZ_TO_HZ
+from NoWires.constants import EARTH_RADIUS_M, FRESNEL_60PCT_FACTOR, MHZ_TO_HZ
 from NoWires.defaults import DEFAULT_K_FACTOR
 
 C_LIGHT = 299792458.0
@@ -83,7 +80,7 @@ def fresnel_profile_analysis(
         return z, z, z, zb, zb, zb
     if dist_m <= 0:
         raise ValueError(
-            "fresnel_profile_analysis requires dist_m > 0, got {}".format(dist_m)
+            f"fresnel_profile_analysis requires dist_m > 0, got {dist_m}"
         )
     a_eff = k_factor * EARTH_RADIUS_M
 

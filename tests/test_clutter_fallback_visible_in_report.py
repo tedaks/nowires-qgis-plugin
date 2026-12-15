@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Regression test: clutter report must surface fallback as unavailable."""
@@ -41,4 +40,5 @@ class TestClutterFallbackVisibleInReport:
         with open(source_path, encoding="utf-8") as f:
             source = f.read()
         assert "clutter_source" in source
-        assert "_clutter_model_label(params.clutter_enabled, params.clutter_model, clutter_source)" in source
+        assert "_clutter_model_label(" in source
+        assert "params.clutter_enabled, params.clutter_model, clutter_source)" in source

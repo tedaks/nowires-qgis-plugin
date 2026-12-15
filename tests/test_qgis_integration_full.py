@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Full algorithm processAlgorithm integration tests for Docker QGIS."""
@@ -10,7 +9,7 @@ import pytest
 
 pytestmark = pytest.mark.qgis_integration
 
-from qgis.core import QgsProcessingContext, QgsProcessingFeedback, QgsPointXY
+from qgis.core import QgsPointXY, QgsProcessingContext, QgsProcessingFeedback
 
 
 @pytest.fixture(scope="module")

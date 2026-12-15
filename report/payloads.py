@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -20,8 +19,8 @@ Pure-Python helpers for NoWires report payloads.
 
 from __future__ import annotations
 
-from NoWires.reliability import summarize_reliability
 from NoWires.constants import EMPTY_MARGIN_DB
+from NoWires.reliability import summarize_reliability
 
 _COPERNICUS_DEM_ATTRIBUTION = (
     "Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and "

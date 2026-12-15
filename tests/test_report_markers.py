@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Tests for report_markers.py — OGR marker output helpers.
@@ -9,8 +8,9 @@ QGIS integration environment.
 """
 
 try:
-    from osgeo import ogr, osr
     from unittest.mock import MagicMock
+
+    from osgeo import ogr, osr
     _IS_MOCK = isinstance(ogr, MagicMock)
     _REAL_GDAL = not _IS_MOCK
 except Exception:
@@ -20,9 +20,9 @@ import pytest
 
 if _REAL_GDAL:
     from NoWires.report.markers import (
+        build_p2p_marker_records,
         ogr_driver_for_path,
         remove_existing_ogr_dataset,
-        build_p2p_marker_records,
         write_p2p_marker_layer,
         write_single_marker,
     )

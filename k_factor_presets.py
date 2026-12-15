@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -45,7 +44,7 @@ def resolve_k_factor(
             custom_value, preset_index,
         )
     if not has_preset and has_custom:
-        assert custom_value is not None
+        assert custom_value is not None  # noqa: S101 - type narrowing, unreachable by design
         return float(custom_value)
     return presets[preset_index]
 

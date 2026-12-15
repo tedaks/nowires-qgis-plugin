@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -46,35 +45,35 @@ def report_p2p_results(feedback, dist_m, f_mhz, result, report_payload,
     feedback.pushInfo("P2P ANALYSIS RESULTS")
     feedback.pushInfo("=" * 50)
     feedback.pushInfo(
-        "Distance: {:.1f} m ({:.2f} km)".format(dist_m, dist_m / 1000)
+        f"Distance: {dist_m:.1f} m ({dist_m / 1000:.2f} km)"
     )
-    feedback.pushInfo("Frequency: {:.1f} MHz".format(f_mhz))
+    feedback.pushInfo(f"Frequency: {f_mhz:.1f} MHz")
     climate_name = inputs.get("climate", "")
     if climate_name:
-        feedback.pushInfo("Climate: {}".format(climate_name))
+        feedback.pushInfo(f"Climate: {climate_name}")
     feedback.pushInfo(
-        "Propagation mode: {} ({})".format(result.mode, mode_name)
+        f"Propagation mode: {result.mode} ({mode_name})"
     )
     feedback.pushInfo("")
     feedback.pushInfo("LINK BUDGET")
-    feedback.pushInfo("  TX Power:       {:.2f} dBm".format(tx_power))
-    feedback.pushInfo("  TX Gain:        {:.2f} dBi".format(tx_gain))
-    feedback.pushInfo("  Cable Loss:     {:.2f} dB".format(cable_loss))
-    feedback.pushInfo("  EIRP:           {:.2f} dBm".format(eirp_dbm))
+    feedback.pushInfo(f"  TX Power:       {tx_power:.2f} dBm")
+    feedback.pushInfo(f"  TX Gain:        {tx_gain:.2f} dBi")
+    feedback.pushInfo(f"  Cable Loss:     {cable_loss:.2f} dB")
+    feedback.pushInfo(f"  EIRP:           {eirp_dbm:.2f} dBm")
     itm_loss_db = results["itm_loss_db"]
-    feedback.pushInfo("  Free Space Loss:{:.2f} dB".format(fspl_db))
-    feedback.pushInfo("  ITM Path Loss:  {:.2f} dB".format(itm_loss_db))
-    feedback.pushInfo("  Clutter TX Loss:{:.2f} dB".format(clutter_tx_db))
-    feedback.pushInfo("  Clutter RX Loss:{:.2f} dB".format(clutter_rx_db))
-    feedback.pushInfo("  Total Path Loss:{:.2f} dB".format(total_path_loss_db))
-    feedback.pushInfo("  Antenna Pattern:{:.2f} dB".format(antenna_gain_adjustment_db_total))
+    feedback.pushInfo(f"  Free Space Loss:{fspl_db:.2f} dB")
+    feedback.pushInfo(f"  ITM Path Loss:  {itm_loss_db:.2f} dB")
+    feedback.pushInfo(f"  Clutter TX Loss:{clutter_tx_db:.2f} dB")
+    feedback.pushInfo(f"  Clutter RX Loss:{clutter_rx_db:.2f} dB")
+    feedback.pushInfo(f"  Total Path Loss:{total_path_loss_db:.2f} dB")
+    feedback.pushInfo(f"  Antenna Pattern:{antenna_gain_adjustment_db_total:.2f} dB")
     feedback.pushInfo(
-        "  Excess Loss:    {:.2f} dB".format(itm_loss_db - fspl_db)
+        f"  Excess Loss:    {itm_loss_db - fspl_db:.2f} dB"
     )
-    feedback.pushInfo("  RX Gain:        {:.2f} dBi".format(rx_gain))
-    feedback.pushInfo("  Received Power: {:.2f} dBm".format(prx_dbm))
-    feedback.pushInfo("  RX Sensitivity: {:.2f} dBm".format(rx_sens))
-    feedback.pushInfo("  Link Margin:    {:.2f} dB".format(margin_db))
+    feedback.pushInfo(f"  RX Gain:        {rx_gain:.2f} dBi")
+    feedback.pushInfo(f"  Received Power: {prx_dbm:.2f} dBm")
+    feedback.pushInfo(f"  RX Sensitivity: {rx_sens:.2f} dBm")
+    feedback.pushInfo(f"  Link Margin:    {margin_db:.2f} dB")
     feedback.pushInfo(
         "  Fade Margin Class: {}".format(results["fade_margin_class"])
     )
@@ -91,7 +90,7 @@ def report_p2p_results(feedback, dist_m, f_mhz, result, report_payload,
             )
         )
     feedback.pushInfo("")
-    feedback.pushInfo("FRESNEL ZONE ANALYSIS (k={:.3f})".format(k_factor))
+    feedback.pushInfo(f"FRESNEL ZONE ANALYSIS (k={k_factor:.3f})")
     feedback.pushInfo(
         "  LOS Blocked:         {}".format("YES" if los_blocked else "NO")
     )
@@ -102,19 +101,15 @@ def report_p2p_results(feedback, dist_m, f_mhz, result, report_payload,
         "  60% Fresnel rule violated: {}".format("YES" if f60_violated else "NO")
     )
     feedback.pushInfo(
-        "  Max 1st Fresnel radius: {:.1f} m".format(fresnel_r_max)
+        f"  Max 1st Fresnel radius: {fresnel_r_max:.1f} m"
     )
     feedback.pushInfo("")
     if margin_db >= 0:
         feedback.pushInfo(
-            "LINK STATUS: VIABLE (margin {:.1f} dB above sensitivity)".format(
-                margin_db
-            )
+            f"LINK STATUS: VIABLE (margin {margin_db:.1f} dB above sensitivity)"
         )
     else:
         feedback.pushInfo(
-            "LINK STATUS: NOT VIABLE (margin {:.1f} dB below sensitivity)".format(
-                margin_db
-            )
+            f"LINK STATUS: NOT VIABLE (margin {margin_db:.1f} dB below sensitivity)"
         )
     feedback.pushInfo("=" * 50)

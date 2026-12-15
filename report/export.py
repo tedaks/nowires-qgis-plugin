@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -64,9 +63,7 @@ def build_html_document(payload, title):
         if not isinstance(section_value, dict):
             continue
         rows = "".join(
-            "<tr><th>{}</th><td>{}</td></tr>".format(
-                html.escape(str(key)), html.escape(str(value))
-            )
+            f"<tr><th>{html.escape(str(key))}</th><td>{html.escape(str(value))}</td></tr>"
             for key, value in section_value.items()
         )
         sections.append(

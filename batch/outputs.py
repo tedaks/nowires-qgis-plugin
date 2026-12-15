@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -29,21 +28,21 @@ try:
 except ImportError:
     _QGIS_NULL = None
 
+from NoWires.antenna import (
+    ANTENNA_PRESET_KEYS,
+    antenna_config_from_values,
+    antenna_gain_adjustment_db,
+)
 from NoWires.batch.analysis_params import BatchAnalysisParams
-from NoWires.batch.writer import write_batch_marker_layer, write_batch_csv, write_batch_json
-from NoWires.constants import DEFAULT_PROFILE_STEP_M, CLIMATE_NAMES, MHZ_TO_HZ
+from NoWires.batch.writer import write_batch_csv, write_batch_json, write_batch_marker_layer
+from NoWires.clutter import compute_terminal_clutter_losses
+from NoWires.constants import CLIMATE_NAMES, DEFAULT_PROFILE_STEP_M, MHZ_TO_HZ
 from NoWires.elevation import bearing_deg, haversine_m
 from NoWires.fresnel import C_LIGHT, fresnel_profile_analysis
 from NoWires.radio import (
     build_pfl,
     itm_p2p_loss,
 )
-from NoWires.antenna import (
-    ANTENNA_PRESET_KEYS,
-    antenna_config_from_values,
-    antenna_gain_adjustment_db,
-)
-from NoWires.clutter import compute_terminal_clutter_losses
 
 __all__ = [
     "_feat_attr",
@@ -62,7 +61,7 @@ def _compute_single_link(tx_def, rx_def, params: BatchAnalysisParams, wavelength
     tx_h_eff = tx_def["height"] if tx_def["height"] is not None else params.tx_h
     rx_h_eff = rx_def["height"] if rx_def["height"] is not None else params.rx_h
 
-    from NoWires.radio import ITM_MIN_TERMINAL_HEIGHT_M, ITM_MAX_TERMINAL_HEIGHT_M
+    from NoWires.radio import ITM_MAX_TERMINAL_HEIGHT_M, ITM_MIN_TERMINAL_HEIGHT_M
     if tx_h_eff < ITM_MIN_TERMINAL_HEIGHT_M or tx_h_eff > ITM_MAX_TERMINAL_HEIGHT_M:
         logger.warning("Feature TX height %.1f m out of range [%.1f, %.1f]; skipping",
                       tx_h_eff, ITM_MIN_TERMINAL_HEIGHT_M, ITM_MAX_TERMINAL_HEIGHT_M)
@@ -131,7 +130,8 @@ def _compute_single_link(tx_def, rx_def, params: BatchAnalysisParams, wavelength
     )
 
     from NoWires.constants import ITM_LOSS_UPPER_BOUND
-    total_loss_db = min(itm_result.loss_db, ITM_LOSS_UPPER_BOUND) + clutter_losses.total_with_bel_db
+    total_loss_db = (min(itm_result.loss_db, ITM_LOSS_UPPER_BOUND)
+                     + clutter_losses.total_with_bel_db)
 
     tx_bearing = bearing_deg(tx_def["lat"], tx_def["lon"], rx_lat, rx_lon)
     rx_bearing = bearing_deg(rx_lat, rx_lon, tx_def["lat"], tx_def["lon"])
@@ -230,8 +230,8 @@ def compute_batch_links(params: BatchAnalysisParams, feedback):
                 feedback.setProgress(20 + int(60 * count / max(total, 1)))
                 if count % 500 == 0 or count == total:
                     feedback.pushInfo(
-                        "{:.0f}% · {:.0f} links/s · ETA {:.0f}s ({}/{})".format(
-                            100 * count / max(total, 1), rate, eta, count, total))
+                        f"{100 * count / max(total, 1):.0f}% · {rate:.0f} links/s · "
+                        f"ETA {eta:.0f}s ({count}/{total})")
 
     return results
 

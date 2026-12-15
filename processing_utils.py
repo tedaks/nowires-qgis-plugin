@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -72,7 +71,7 @@ class _DestinationPostProcessor(QgsProcessingLayerPostProcessorInterface):
         except Exception as exc:  # pragma: no cover - defensive
             if feedback is not None:
                 feedback.pushWarning(
-                    "Layer post-processor error: {}".format(exc))
+                    f"Layer post-processor error: {exc}")
 
 
 def register_destination_layer(context, path, name, styler=None):

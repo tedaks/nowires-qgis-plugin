@@ -6,7 +6,10 @@ import logging
 import math
 
 from NoWires.constants import (
-    AOI_PADDING_FRACTION, DEGREE_PADDING, MAX_AOI_EXTENT_DEGREES, METERS_PER_DEGREE_LAT,
+    AOI_PADDING_FRACTION,
+    DEGREE_PADDING,
+    MAX_AOI_EXTENT_DEGREES,
+    METERS_PER_DEGREE_LAT,
 )
 
 logger = logging.getLogger(__name__)
@@ -53,10 +56,10 @@ def validate_coordinates(lat, lon, label="point"):
     """Validate geographic coordinates are within valid ranges."""
     if lat < -90.0 or lat > 90.0:
         raise ValueError(
-            "{} latitude {:.4f} is out of range [-90, 90].".format(label, lat))
+            f"{label} latitude {lat:.4f} is out of range [-90, 90].")
     if lon < -180.0 or lon > 180.0:
         raise ValueError(
-            "{} longitude {:.4f} is out of range [-180, 180].".format(label, lon))
+            f"{label} longitude {lon:.4f} is out of range [-180, 180].")
 
 
 def normalize_longitude(lon):

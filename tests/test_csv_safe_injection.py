@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Regression tests for _csv_safe formula-injection character coverage (v1.6.2).
@@ -27,9 +26,7 @@ def test_formula_trigger_chars_are_sanitized(payload, _label):
 
     result = csv_safe(payload)
     assert result.startswith("'"), (
-        "_{}_ payload {!r} was not escaped; result was {!r}".format(
-            _label, payload, result
-        )
+        f"_{_label}_ payload {payload!r} was not escaped; result was {result!r}"
     )
 
 

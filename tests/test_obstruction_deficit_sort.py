@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -9,6 +8,7 @@ terrain height, not Fresnel penetration deficit. With more than 5
 obstructions, the most obstructive peaks could be omitted.
 """
 import numpy as np
+
 from p2p.chart_format import build_obstruction_data
 
 
@@ -22,7 +22,7 @@ def test_obstruction_data_sorted_by_deficit():
     result = build_obstruction_data(d_km, terrain_bulge, los_h, fresnel_r)
     deficits = [item[5] for item in result]
     assert deficits == sorted(deficits, reverse=True), (
-        "Obstructions must be sorted by deficit descending, got {}".format(deficits)
+        f"Obstructions must be sorted by deficit descending, got {deficits}"
     )
 
 
@@ -37,5 +37,5 @@ def test_obstruction_data_returns_six_element_tuples():
     for item in result:
         assert len(item) == 6, (
             "Each tuple must have 6 elements (idx, d_km, terrain_bulge, los_h, "
-            "fresnel_r, deficit), got {}".format(len(item))
+            f"fresnel_r, deficit), got {len(item)}"
         )

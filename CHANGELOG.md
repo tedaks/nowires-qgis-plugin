@@ -9,6 +9,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Require a non-empty `[Unreleased]` entry from code PRs; metadata and CHANGELOG version bumps now happen in the release PR, and bumpversion preserves the `[Unreleased]` section.
+
+## [3.1.0] - 2026-12-15
+
+### Correctness
+
+- Rebase the bundled ITM model onto upstream pyitm-ng 0.3.0 and adopt its C++-fidelity semantics: fix the `smooth_earth_diffraction` `B_0` clamp (up to +7.54 dB error in the affected diffraction regime), route every division through IEEE `ieee_div` (degenerate paths no longer raise `ZeroDivisionError`), and flag NaN reference attenuation with a dedicated warning bit.
+- Return a failed ITM result for malformed PFLs instead of leaking exceptions, and surface `WARN__REFERENCE_ATTENUATION_NAN` in P2P diagnostics.
+
+### Robustness
+
+- Adopt upstream input validation: non-finite arguments and truncated PFLs are now rejected with `ValueError` instead of yielding undefined results.
+- Clean up deferred plugin timers and menu/toolbar actions on unload; make the coverage worker count honor `NOWIRES_MAX_WORKERS` changes made after import.
+
+### Changed
+
+- Rename the bundled package `itm/` to `pyitm_ng/` (import path `NoWires.itm` → `NoWires.pyitm_ng`) to match upstream. A deprecated `NoWires.itm` compatibility shim re-exports `pyitm_ng/` for pre-3.1.0 imports; new code should use `NoWires.pyitm_ng`. Adds the `_cfloat.py` C-semantics helper module; the `k_factor` diffraction parameter is kept as a deliberate deviation (upstream hardcodes 4/3).
+- Update `NOTICE.md` §2 to record the dual `MIT (port) AND NTIA-PD (model)` license.
+
+### Added
+
+- Add absolute end-to-end ITM golden vectors and Hypothesis property tests for the propagation core.
+
+## [3.0.2] - 2026-12-13
+
+### Changed
+
+- Adopt an expanded Ruff rule set (bandit, bugbear, pyupgrade, flake8-simplify, isort, flake8-tidy-imports, pycodestyle) and apply the resulting mechanical fixes repo-wide — f-string migration, import reordering, `dict()` literals, `contextlib.suppress`, `raise … from`, and `X | None` hints — with zero behavior change.
+
 ## [3.0.1] - 2026-06-02
 
 ### Correctness

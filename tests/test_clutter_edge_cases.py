@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -29,12 +28,12 @@ from clutter.p2108_height_gain import (
     height_gain_loss,
     height_gain_loss_vec,
 )
+from clutter.p2108_terrestrial_stat import (
+    clutter_loss_p2108_terrestrial_stat_vec,
+)
 from clutter.p2109_bel import (
     building_entry_loss,
     building_entry_loss_vec,
-)
-from clutter.p2108_terrestrial_stat import (
-    clutter_loss_p2108_terrestrial_stat_vec,
 )
 from NoWires.clutter.context import build_initial_clutter_context
 

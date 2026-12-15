@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -11,6 +10,7 @@ Coverage targets:
 """
 
 import os
+
 import pytest
 
 try:
@@ -124,6 +124,7 @@ def test_batch_algorithm_registers_params(qgis_app):
 def test_batch_algorithm_early_return_empty_targets():
     """Verifies that _collect_batch_inputs raises QgsProcessingException with no valid targets."""
     import inspect
+
     from NoWires.algorithm.batch import _collect_batch_inputs
 
     src = inspect.getsource(_collect_batch_inputs)

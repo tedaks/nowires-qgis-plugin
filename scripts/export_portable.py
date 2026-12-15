@@ -3,14 +3,18 @@
 """Export portable QGIS project (.qgz), style (.qml), and layer definition (.qlr)
 for the repeater 90/50/50 coverage, all with relative paths (drop-and-open on any machine)."""
 import os
+import shutil
 import sys
 import zipfile
-import shutil
 
 from qgis.core import (
-    QgsApplication, QgsProject, QgsRasterLayer, QgsMapLayer,
+    QgsApplication,
+    QgsMapLayer,
+    QgsProject,
+    QgsRasterLayer,
     QgsReferencedRectangle,
 )
+
 from NoWires.radio_coverage.palette import apply_coverage_style
 
 OUT = "/output/portable"
@@ -65,10 +69,7 @@ else:
 # ── Export .qml style file ──
 qml_path = os.path.join(OUT, "nowires_coverage_style.qml")
 result = raster.saveNamedStyle(qml_path, QgsMapLayer.StyleCategory.AllStyleCategories)
-if isinstance(result, tuple):
-    ok = result[1]
-else:
-    ok = (result == QgsMapLayer.SaveStyleResult.Success)
+ok = result[1] if isinstance(result, tuple) else result == QgsMapLayer.SaveStyleResult.Success
 if ok and os.path.exists(qml_path):
     print(f"  Style:   {qml_path}")
 else:
@@ -78,7 +79,8 @@ else:
         content = doc.toString()
         with open(qml_path, "w", encoding="utf-8") as f:
             f.write(content)
-        print(f"  Style:   {qml_path} ({len(content)} bytes)" if os.path.exists(qml_path) else "  Style:   write failed")
+        print(f"  Style:   {qml_path} ({len(content)} bytes)"
+              if os.path.exists(qml_path) else "  Style:   write failed")
     else:
         print("  Style:   exportNamedStyle returned None")
 

@@ -10,17 +10,17 @@ Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 - Qt target: Qt 6 / PyQt 6 only; do not add Qt 5 compatibility shims
 - Language: Python
 - Raster/terrain source: Copernicus GLO-30
-- Propagation engine: bundled `itm/`
+- Propagation engine: bundled `pyitm_ng/`
 
 ## Source File Size Constraint
 
 All Python source files in this project must strictly adhere to a maximum of **300 lines** per file.
 
-- No `.py` file (excluding `tests/`, `itm/`, and `benchmarks/`) may exceed 300 lines (including blank lines and comments).
+- No `.py` file (excluding `tests/`, `pyitm_ng/`, and `benchmarks/`) may exceed 300 lines (including blank lines and comments).
 - If a module grows beyond 300 lines, refactor it by extracting responsibilities into new modules.
 - Prefer composition and delegation over inheritance — split large classes into focused helper modules.
 - Ruff line-length is set to 99; use it consistently to keep lines compact.
-- Before committing, verify: `find . -name '*.py' ! -path '*/tests/*' ! -path '*/itm/*' ! -path '*/benchmarks/*' ! -path '*/__pycache__/*' -exec wc -l {} + | awk '/total$/ {next} $1 > 300 {print}'` — must return zero files.
+- Before committing, verify: `find . -name '*.py' ! -path '*/tests/*' ! -path '*/pyitm_ng/*' ! -path '*/benchmarks/*' ! -path '*/__pycache__/*' -exec wc -l {} + | awk '/total$/ {next} $1 > 300 {print}'` — must return zero files.
 
 ## CI Pipeline
 
@@ -50,7 +50,7 @@ Runs on push/PR to `main` and weekly cron. Performs Python static analysis via C
 
 ### version-check.yml — Version and Changelog Gate
 
-Runs on PRs and pushes to `main`. For PRs, skips enforcement for Dependabot PRs, PRs labelled `no-version-bump` or `release`, and docs-only diffs (explicit allowlist: `docs/*`, `README.md`, `NOTICE.md`, `ROADMAP.md`, `AGENTS.md`, `CONTRIBUTING.md`, `USERS-GUIDE.md`, `Technical_Documentation.md`). Always checks that all six version-bearing locations (metadata.txt, metadata.txt changelog, CHANGELOG.md, pyproject.toml `version`, pyproject.toml `current_version`, README.md) are aligned. Fails if metadata.txt version has not been bumped from the base branch.
+Runs on PRs and pushes to `main`. For PRs, skips enforcement for Dependabot PRs, PRs labelled `no-version-bump` or `release`, and docs-only diffs (explicit allowlist: `docs/*`, `README.md`, `NOTICE.md`, `ROADMAP.md`, `AGENTS.md`, `CONTRIBUTING.md`, `USERS-GUIDE.md`, `Technical_Documentation.md`). Always checks that all six version-bearing locations (metadata.txt, metadata.txt changelog, CHANGELOG.md, pyproject.toml `version`, pyproject.toml `current_version`, README.md) are aligned. Code PRs must add a non-empty `## [Unreleased]` section; the release PR performs the metadata bump and moves those entries to a dated section.
 
 ## Local Checks
 
@@ -67,7 +67,7 @@ mypy . --config-file mypy.ini
 PYTHONPATH="$(pwd)" pytest -q -m "not benchmark and not qgis_integration and not gdal_integration" --cov
 
 # File-size enforcement
-find . -name '*.py' ! -path '*/tests/*' ! -path '*/itm/*' ! -path '*/benchmarks/*' ! -path '*/__pycache__/*' -exec wc -l {} + | awk '/total$/ {next} $1 > 300 {print}'
+find . -name '*.py' ! -path '*/tests/*' ! -path '*/pyitm_ng/*' ! -path '*/benchmarks/*' ! -path '*/__pycache__/*' -exec wc -l {} + | awk '/total$/ {next} $1 > 300 {print}'
 ```
 
 ## Integration Testing (Docker)
@@ -174,7 +174,7 @@ For UI and Processing integration checks, copy the `NoWires` folder into your QG
 
 - Keep changes focused.
 - Update user-facing docs when behavior changes.
-- Bump `metadata.txt` version and add entries to `CHANGELOG.md` `[Unreleased]`.
+- Add entries to `CHANGELOG.md` `[Unreleased]`; the release PR performs the version bump and moves them to a dated section.
 - Preserve third-party attribution in `NOTICE.md`.
 - Avoid committing generated caches or temporary analysis outputs.
 - Do not add comments unless they explain non-obvious logic.

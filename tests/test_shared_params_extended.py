@@ -1,14 +1,13 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Tests for shared_params.py — adding link budget, clutter, and ITM parameters."""
 
 
 from NoWires.shared_params import (
-    add_link_budget_params,
-    add_clutter_params,
     add_advanced_itm_params,
     add_advanced_param,
+    add_clutter_params,
+    add_link_budget_params,
     extract_clutter_params,
 )
 
@@ -122,7 +121,8 @@ class TestAddAdvancedITMParams:
     def test_adds_prefix_labels(self):
         alg = _Alg()
         add_advanced_itm_params(alg, prefix="Panel A")
-        descs = [p.description if isinstance(p.description, str) else p.description() for p in alg.params]
+        descs = [p.description if isinstance(p.description, str)
+                 else p.description() for p in alg.params]
         assert any("Panel A" in d for d in descs)
 
     def test_decouple_n0_registered_and_not_advanced(self):

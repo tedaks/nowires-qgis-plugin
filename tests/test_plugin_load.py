@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -63,7 +62,8 @@ def _restore_qgis_mocks():
     # 3. Purge all NoWires.* submodules that may have cached references to
     #    the wrong QGIS mocks. They will be re-imported on next access,
     #    picking up the restored conftest mocks.
-    stale_keys = [k for k in list(sys.modules) if k.startswith("NoWires.") and k != "NoWires.__init__"]
+    stale_keys = [k for k in list(sys.modules)
+                  if k.startswith("NoWires.") and k != "NoWires.__init__"]
     for key in stale_keys:
         # Don't purge pure-compute modules that don't import qgis
         # (like antenna, radio, etc.) — they're safe to keep cached.
@@ -71,7 +71,8 @@ def _restore_qgis_mocks():
         mod = sys.modules.get(key)
         if mod is not None and hasattr(mod, "__file__") and mod.__file__ is not None:
             try:
-                source = open(mod.__file__).read()
+                with open(mod.__file__) as f:
+                    source = f.read()
                 if "qgis" in source:
                     del sys.modules[key]
             except (OSError, UnicodeDecodeError):
@@ -152,7 +153,7 @@ class TestClassFactory:
         from NoWires import classFactory
         plugin = classFactory(_make_iface())
         with pytest.raises(AttributeError):
-            plugin.nonexistent_method
+            _ = plugin.nonexistent_method
 
 
 class TestPluginInitGui:

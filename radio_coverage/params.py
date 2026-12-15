@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -28,6 +27,14 @@ from qgis.core import (
     QgsProcessingParameterPoint,
     QgsProcessingParameterRasterDestination,
 )
+
+from NoWires.antenna import ANTENNA_PRESET_OPTIONS, CUSTOM_ANTENNA_PRESET_INDEX
+from NoWires.constants import (
+    CLIMATE_OPTIONS,
+    GRID_SIZE_OPTIONS,
+    GRID_SIZE_PRESETS,
+    WGS84_CRS,
+)
 from NoWires.defaults import (
     DEFAULT_ANTENNA_AZIMUTH,
     DEFAULT_ANTENNA_BEAMWIDTH,
@@ -48,15 +55,10 @@ from NoWires.radio import (
     ITM_MIN_TERMINAL_HEIGHT_M,
     validate_itm_input_ranges,
 )
-from NoWires.antenna import ANTENNA_PRESET_OPTIONS, CUSTOM_ANTENNA_PRESET_INDEX
-from NoWires.constants import (
-    CLIMATE_OPTIONS,
-    GRID_SIZE_PRESETS,
-    GRID_SIZE_OPTIONS,
-    WGS84_CRS,
-)
 from NoWires.shared_params import (
-    add_advanced_itm_params, add_clutter_params, add_link_budget_params,
+    add_advanced_itm_params,
+    add_clutter_params,
+    add_link_budget_params,
     extract_clutter_params,
 )
 
@@ -163,12 +165,16 @@ def add_coverage_params(algorithm):
     add_link_budget_params(algorithm)
     _add_antenna_params(algorithm)
     add_clutter_params(algorithm)
+    # Coverage intentionally uses the standard atmosphere (k = 4/3) and does not
+    # expose k_factor: per-pixel coverage maps stay comparable across runs, while
+    # the user-adjustable k_factor applies to P2P/Batch link analysis. See NOTICE.md.
     add_advanced_itm_params(algorithm, include_k_factor=False)
     _add_output_params(algorithm)
 
 
 def extract_coverage_params(alg, parameters, context):
     from qgis.core import QgsProcessingException
+
     from NoWires.radio_coverage.analysis_params import CoverageAnalysisParams
     _dbl = alg.parameterAsDouble
     _enum = alg.parameterAsEnum
@@ -196,7 +202,7 @@ def extract_coverage_params(alg, parameters, context):
     if grid_size > 1024:
         from qgis.core import QgsProcessingException
         raise QgsProcessingException(
-            "Grid size {} exceeds maximum (1024). Choose a smaller grid size.".format(grid_size))
+            f"Grid size {grid_size} exceeds maximum (1024). Choose a smaller grid size.")
     if doubles["radius_km"] <= 0.0:
         raise QgsProcessingException("Radius must be greater than 0 km.")
     if doubles["f_mhz"] <= 0.0:
@@ -215,7 +221,8 @@ def extract_coverage_params(alg, parameters, context):
         antenna_bw_override: float | None = 360.0
     else:
         antenna_bw_override = (
-            None if antenna_preset != CUSTOM_ANTENNA_PRESET_INDEX and doubles["antenna_bw"] == 360.0
+            None if (antenna_preset != CUSTOM_ANTENNA_PRESET_INDEX
+                     and doubles["antenna_bw"] == 360.0)
             else doubles["antenna_bw"]
         )
     try:
@@ -226,7 +233,7 @@ def extract_coverage_params(alg, parameters, context):
             earth_conductivity_sigma=doubles["sigma"],
         )
     except ValueError as exc:
-        raise QgsProcessingException(str(exc))
+        raise QgsProcessingException(str(exc)) from exc
     return CoverageAnalysisParams(
         tx_lat=tx_point.y(), tx_lon=tx_point.x(),
         tx_h=doubles["tx_h"], rx_h=doubles["rx_h"],

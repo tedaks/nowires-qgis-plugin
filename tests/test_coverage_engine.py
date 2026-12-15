@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -8,7 +7,6 @@ import numpy as np
 
 from NoWires.antenna import AntennaConfig
 from NoWires.radio_coverage.engine import build_coverage_tasks, should_use_multiprocessing
-
 
 _OMNI_CONFIG = AntennaConfig(preset="omni")
 

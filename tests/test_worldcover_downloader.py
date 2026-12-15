@@ -1,20 +1,19 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
 """Unit tests for worldcover_downloader — ESA WorldCover tile naming and computation."""
 
-import pytest
 from types import SimpleNamespace
 
-from worldcover_downloader import (
-    get_worldcover_dir,
-    worldcover_tile_id,
-    required_worldcover_tiles,
-    WORLDCOVER_BASE_URL,
-)
+import pytest
 
 import tile_download_base
+from worldcover_downloader import (
+    WORLDCOVER_BASE_URL,
+    get_worldcover_dir,
+    required_worldcover_tiles,
+    worldcover_tile_id,
+)
 
 
 def test_worldcover_tile_id_north_east():
@@ -159,7 +158,8 @@ def test_worldcover_cache_directory_validates_existing_dirs_with_nofollow_flags(
     ]
 
 
-def test_worldcover_cache_directory_handles_platforms_without_nofollow_flags(tmp_path, monkeypatch):
+def test_worldcover_cache_directory_handles_platforms_without_nofollow_flags(
+        tmp_path, monkeypatch):
     import worldcover_downloader as wd
 
     target = tmp_path / "NoWires-alice" / "worldcover"
@@ -349,8 +349,10 @@ def test_download_worldcover_tiles_finalizes_download_with_os_replace(tmp_path, 
     assert local_tif.read_bytes() == b"good"
 
 
-def test_download_worldcover_tiles_removes_leftover_tmp_after_failed_download(tmp_path, monkeypatch):
+def test_download_worldcover_tiles_removes_leftover_tmp_after_failed_download(
+        tmp_path, monkeypatch):
     import urllib.error
+
     import worldcover_downloader as wd
 
     tile_id = "N00E000"
