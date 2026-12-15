@@ -202,7 +202,7 @@ def test_dem_cache_directory_uses_fallback_path_when_rename_fails(
     assert dd.os.path.isdir(result)
 
 
-def test_dem_cache_directory_does_not_crash_when_existing_dir_open_fails(
+def test_dem_cache_directory_uses_fallback_when_existing_dir_open_fails(
     tmp_path, monkeypatch
 ):
     dd = _import_dem_downloader()
@@ -216,11 +216,17 @@ def test_dem_cache_directory_does_not_crash_when_existing_dir_open_fails(
         SimpleNamespace(getuser=lambda: "alice"),
         raising=False,
     )
+    monkeypatch.setattr(dd.os, "O_DIRECTORY", 0x10000, raising=False)
+    monkeypatch.setattr(dd.os, "O_NOFOLLOW", 0x20000, raising=False)
     monkeypatch.setattr(dd.os, "open", lambda *_args, **_kwargs: (_ for _ in ()).throw(
         OSError("simulated directory open failure")
     ))
 
-    assert dd.get_temp_dir() == str(target)
+    result = dd.get_temp_dir()
+
+    assert result != str(target)
+    assert result.startswith(str(tmp_path / "NoWires-alice-"))
+    assert dd.os.path.isdir(result)
 
 
 def test_download_tiles_finalizes_download_with_os_replace(tmp_path, monkeypatch):

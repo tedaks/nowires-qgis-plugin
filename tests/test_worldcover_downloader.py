@@ -239,7 +239,7 @@ def test_worldcover_cache_directory_uses_fallback_child_when_child_rename_fails(
     assert wd.os.path.isdir(result)
 
 
-def test_worldcover_cache_directory_does_not_crash_when_existing_dir_open_fails(
+def test_worldcover_cache_directory_uses_fallback_when_existing_dir_open_fails(
     tmp_path, monkeypatch
 ):
     import worldcover_downloader as wd
@@ -254,11 +254,17 @@ def test_worldcover_cache_directory_does_not_crash_when_existing_dir_open_fails(
         SimpleNamespace(getuser=lambda: "alice"),
         raising=False,
     )
+    monkeypatch.setattr(wd.os, "O_DIRECTORY", 0x10000, raising=False)
+    monkeypatch.setattr(wd.os, "O_NOFOLLOW", 0x20000, raising=False)
     monkeypatch.setattr(wd.os, "open", lambda *_args, **_kwargs: (_ for _ in ()).throw(
         OSError("simulated directory open failure")
     ))
 
-    assert get_worldcover_dir() == str(target)
+    result = get_worldcover_dir()
+
+    assert result != str(target)
+    assert result.startswith(str(tmp_path))
+    assert wd.os.path.isdir(result)
 
 
 def test_download_worldcover_tiles_replaces_corrupt_cache(tmp_path, monkeypatch):

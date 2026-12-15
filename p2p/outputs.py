@@ -17,6 +17,8 @@
 OGR output writers for P2P profile line and Fresnel zone layers.
 """
 
+import os
+
 from osgeo import ogr
 
 from NoWires.constants import FRESNEL_60PCT_FACTOR
@@ -71,8 +73,10 @@ def write_fresnel_zone(
 ):
     poly_driver = _require_ogr_driver(poly_path)
     lines_driver = _require_ogr_driver(lines_path)
+    if os.path.lexists(lines_path):
+        raise FileExistsError(
+            f"Refusing to overwrite existing derived Fresnel lines output: {lines_path}")
     remove_existing_ogr_dataset(poly_driver, poly_path)
-    remove_existing_ogr_dataset(lines_driver, lines_path)
     n = len(distances)
 
     def _geo_points(heights):

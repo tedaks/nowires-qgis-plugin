@@ -48,47 +48,6 @@ each PR focused and carry the specified regression test. Items marked
 “confirm first” were source-verified but not runtime-confirmed; decide the
 policy or reproduce before changing observable results.
 
-### Security and data integrity
-
-#### Harden the per-user DEM/WorldCover cache
-
-`get_temp_dir()`, `_ensure_dir()`, and `safe_create_dir()` trust the predictable
-`<tmp>/NoWires-<user>` path. On a shared Linux `/tmp`, a pre-created
-symlink/directory can survive the failed cleanup and become the cache; `.tmp`
-and `.sha256` writes follow symlinks. The default temp paths on macOS and
-Windows are generally per-user. Scope: local multi-user Linux, not
-network-reachable.
-
-- Validate owner/mode on any existing cache path. If unsafe, fall back to a
-  fresh private directory; prefer QGIS's per-user cache location.
-- Create temporary and sidecar files with `O_CREAT|O_EXCL|O_NOFOLLOW`; never
-  reuse an existing attacker-plantable `.tmp`.
-- Do not treat a sidecar checksum as trust when the cache directory itself is
-  not trusted.
-
-**Regression tests:**
-- `test_temp_cache_ownership.py` — non-current-uid directory, and the
-  symlink-to-directory case where `unlink` raises `PermissionError`; assert the
-  unsafe path is never returned.
-- `test_tile_tmp_symlink.py` — pre-create `*.tif.tmp` as a symlink; assert its
-  target is untouched and the download fails safely.
-
-#### Stop derived Fresnel line output from overwriting undeclared files
-
-`fresnel_lines_path` is derived as `<fresnel_poly_stem>_lines<ext>`, is not a
-declared QGIS output, and `write_fresnel_zone` removes any existing path.
-`remove_existing_ogr_dataset` also falls back to deleting shapefile sidecars
-and the path itself on a `RuntimeError`, even for non-shapefile outputs.
-
-- Write the derived line layer under a unique temporary name, or declare it as
-  an explicit output. Restrict destructive deletion to the matching OGR driver
-  and path; fail or rename on unexpected existing files.
-
-**Regression tests:**
-- `test_p2p_fresnel_lines_no_clobber.py` — pre-create `<stem>_lines.shp`,
-  `.dbf`, `.prj` and a sibling shapefile; assert they are untouched or the
-  operation refuses explicitly.
-
 ### Resource leaks and lifecycle
 
 #### Fix QGIS layer-tree grouping and coverage layer-ID tracking
