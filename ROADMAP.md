@@ -387,88 +387,219 @@ favor of the v3.4.0 Export Portable Project feature.
 
 ---
 
-## v3.2.0 — MINOR: dataclass migration and proxy auth
+## v3.2.0 — MINOR: foundations
 
 New public functionality (MINOR per SemVer 2.0.0 §7). These items cannot ship
 under a PATCH version because they add new processing parameters or change
-public function signatures.
+public function signatures. This release is the foundation for v3.3.0–v3.5.0:
+the remaining high-arity migrations, proxy authentication, and a versioned
+report contract. Small PATCH-level documentation, release-engineering, and CI
+work is bundled here per the AGENTS.md release shape.
+
+Items from this section onward carry **Status**, **Depends on**, and **Scope**
+lines. The v3.1.1 section above is unchanged.
 
 ### Features
 
-#### Migrate high-arity functions to dataclass parameters
+#### Migrate the remaining high-arity functions to dataclass parameters
+
+**Classification:** MINOR · **Status:** planned · **Depends on:** none · **Scope:** one PR per function
 
 **Priority: ship early in this release.** This migration is a prerequisite for
-the `run_p2p_analysis` and `compute_coverage` decompositions planned for later
-(v3.3.0 cleanups) — the 19-arg helper calls block meaningful slicing. It also
-stands alone as a robustness win (call-site fragility).
+the `run_p2p_analysis` and `compute_coverage` decompositions in v3.3.0 — long
+argument lists block meaningful slicing. It also stands alone as a robustness
+win (call-site fragility). The dataclass infrastructure already exists
+(`radio_coverage/analysis_params.py`, `p2p/analysis_params.py`).
 
-Two functions still take 19 positional/keyword arguments, well past the point
-where call sites become fragile to argument-order mistakes. The dataclass
-infrastructure already exists (`radio_coverage/analysis_params.py`,
-`p2p/analysis_params.py`).
+Earlier phases of this migration have already landed:
+`build_coverage_report_payload_for_grid` (`radio_coverage/reporting.py`) now
+takes `(grids: CoverageGrids, params: CoverageAnalysisParams, …)` — about 5
+arguments down from 34 — and `_write_p2p_output_layers`
+(`p2p/outputs_internal.py`) already accepts a `P2PAnalysisParams` object.
+Three entries remain:
 
-> Earlier phases of this migration have already landed:
-> `build_coverage_report_payload_for_grid` (`radio_coverage/reporting.py`) now
-> takes `(grids: CoverageGrids, params: CoverageAnalysisParams, …)` — ~5 args
-> down from 34 — and `_write_p2p_output_layers` (`p2p/outputs_internal.py`)
-> already accepts a `P2PAnalysisParams` object. The two functions below are
-> what remains.
-
-**`show_profile_chart` (`p2p/chart.py`), `compute_itm_p2p`
-(`radio_coverage/compute.py`) — 19 each.** Most parameters already live in
-`P2PAnalysisParams`. Pass the params object plus function-specific outputs
-(file paths, computed arrays).
+- **`show_profile_chart` (`p2p/chart.py`) and `compute_itm_p2p`
+  (`radio_coverage/compute.py`) — 19 arguments each.** Most parameters already
+  live in `P2PAnalysisParams`. Pass the params object plus function-specific
+  outputs (file paths, computed arrays).
+- **`compute_coverage` (`radio_coverage/engine.py`) — 44 parameters.** Extend
+  `CoverageAnalysisParams` with the fields it does not carry yet (for example
+  `profile_step_m`, `max_profile_pts`, `feedback`, the clutter context and the
+  Tx-clutter input), or pass a small context bundle alongside it; update the
+  callers in `algorithm/coverage.py` and `comparison/panel.py`. The v3.3.0
+  coverage decomposition depends on this migration; it is not covered by the
+  two 19-argument functions.
 
 Migrate one function at a time; each migration is mechanical and
-behavior-preserving. Update callers, then run the existing test suite — no new
-tests needed since behavior does not change.
+behavior-preserving. Update callers, then run the existing test suite (including
+the golden-file tests) — no new behavior tests are needed since behavior does
+not change. If the pre-flight grep finds external importers, add a compatibility
+note or shim.
 
-**Classification:** both functions are public — signature change escalates to
-MINOR per AGENTS.md. One PR per function; feature PR per AGENTS.md release
-shape.
+**Classification:** public signature changes → MINOR per AGENTS.md. One PR per
+function; feature PR per AGENTS.md release shape.
 
 Pre-flight: run `grep -r "from NoWires" -- ..` outside the plugin tree per
 AGENTS.md; any external importer confirms the MINOR bump.
 
 #### Proxy auth wired into all algorithms
 
+**Classification:** MINOR · **Status:** planned · **Depends on:** none · **Scope:** one PR
+
 `setup_proxy_opener` was previously called only from the now-removed
-`algorithm/contour.py` (v3.0.0). After contour removal, Coverage, P2P,
-Batch, and Comparison invoke `ensure_dem_for_area` and `ensure_clutter_grid_for_area`
-without any proxy, so users behind authenticated proxies cannot run those four
-algorithms. Add `QgsProcessingParameterAuthConfig` to each, thread `proxy_opener`
-through `ensure_dem_for_area` (already supported) and through
-`ensure_worldcover_for_area` → `download_worldcover_tiles` (parameter needs adding).
+`algorithm/contour.py` (v3.0.0). After contour removal, Coverage, P2P, Batch,
+and Comparison invoke `ensure_dem_for_area` and
+`ensure_clutter_grid_for_area` without any proxy, so users behind authenticated
+proxies cannot run those four algorithms. Add
+`QgsProcessingParameterAuthConfig` to each, thread `proxy_opener` through
+`ensure_dem_for_area` (already supported) and through
+`ensure_worldcover_for_area` → `download_worldcover_tiles` (parameter needs
+adding). The auth configuration must remain optional so existing models and
+runs without a proxy stay valid.
 
 Adds new processing parameters → MINOR. One PR.
 
 **Regression tests:**
 - `test_proxy_auth_all_algorithms.py` — for each algorithm class (P2P, Coverage,
   Batch, Comparison), assert that `QgsProcessingParameterAuthConfig` is
-  present in the parameter list.
+  present in the parameter list and that a blank auth configuration is valid.
 - `test_proxy_auth_threading.py` — assert `proxy_opener` is passed through to
   `ensure_dem_for_area` and `ensure_worldcover_for_area` in all four
   algorithms. Mock the download functions and verify the opener is used.
 
+#### Version the JSON report contract
+
+**Classification:** MINOR · **Status:** planned · **Depends on:** none · **Scope:** one PR
+
+JSON reports are already machine-readable run records: P2P and coverage
+payloads carry `report_type`, `generated_by`, `inputs`, `results`, `status` and
+`attribution` (see `report/payloads.py` and `radio_coverage/reporting.py`), and
+`batch/writer.py` writes a `batch_p2p` JSON payload. Add a top-level
+`schema_version` integer next to `report_type`/`generated_by` for every JSON
+report payload, and document the contract in `Technical_Documentation.md`:
+additive keys are backward-compatible within a schema version; renames,
+removals and semantic changes bump the version and get a CHANGELOG note. Apply
+it to the P2P, coverage (including the empty-coverage payload) and batch
+builders. CSV and HTML are human formats and stay unversioned.
+
+**Regression tests:**
+- `test_report_schema_version.py` — every JSON report type carries the field.
+- `test_report_json_contract.py` — lock the required top-level keys and types;
+  update existing golden JSON expectations.
+
+This must land before the v3.3.0 layer-metadata/replay work and the v3.4.0
+P.530 report changes.
+
+### Cleanups, documentation, and release engineering (PATCH — bundled in this MINOR release)
+
+#### Correct availability and algorithm documentation
+
+**Classification:** PATCH · **Status:** planned · **Depends on:** none · **Scope:** one docs PR; merge as soon as ready
+
+`USERS-GUIDE.md` documents `availability_method: formal_p530` as a "formal
+availability path", but `reliability.py` emits `heuristic_availability` or
+`fallback_margin` and explicitly disclaims ITU-R P.530. Correct the label and
+state plainly that availability is heuristic until v3.4.0 lands; the README
+already says this, so align all docs.
+
+Also finish the user-facing reference:
+- Complete the Batch P2P and Coverage Comparison input/output/report sections.
+  Coverage Comparison currently exposes only the HTML report even though the
+  guide lists CSV and JSON — decide whether to add those formats later or
+  correct the guide now; do not leave the contradiction.
+- Add a report-field reference (P2P/coverage/batch fields, `schema_version`)
+  and a model-validity/limitations appendix.
+- Extend the documentation-link check added in v3.1.1
+  (`test_docs_module_paths.py`) with availability-label and report-key
+  consistency checks (`test_users_guide_availability_labels.py` if separate).
+
+**Regression tests:** the docs consistency tests above; no runtime behavior
+change.
+
+#### Complete plugin metadata and release infrastructure
+
+**Classification:** PATCH · **Status:** planned · **Depends on:** none · **Scope:** one PR
+
+Add the metadata `homepage`, `repository`, and `tracker` fields expected for
+distribution (and `discussion` if used); `metadata.txt` currently lacks them.
+Stop maintaining the long hand-written `changelog=` block — it duplicates about
+270 lines of history and has drifted from `CHANGELOG.md`; generate or trim it
+from CHANGELOG in the release workflow and add a consistency check.
+
+Prepare the QGIS Plugin Repository publication for the first release after
+v3.1.1 (target v3.2.0): add a submission/release checklist step, confirm the
+plugin name is available, and add `.github` issue/PR templates — the bug-report
+template mirrors the USERS-GUIDE Support Checklist, and the PR template carries
+the manual QGIS UI-test checkbox required by AGENTS.md.
+
+**Regression tests:** `test_metadata_required_fields.py`,
+`test_metadata_changelog_matches_changelog.py` (or the equivalent release
+script check); workflow lint for the changed workflows.
+
+#### Add roadmap and documentation hygiene checks
+
+**Classification:** PATCH · **Status:** planned · **Depends on:** none · **Scope:** one PR
+
+Add `test_roadmap_hygiene.py` so the drift fixed in this revision cannot return:
+- every roadmap item after v3.1.1 declares its classification and regression
+  test specification;
+- referenced repository paths exist;
+- banned stale references (a nonexistent HTML-writer path, or notes about functions removed in v2.0.0)
+  are absent — keep a temporary allowlist only for in-flight v3.1.1 text.
+
+Continue the convention adopted above: cite symbols, not line numbers, in
+roadmap prose; line references rot as code moves.
+
+**Regression tests:** the new hygiene test and the extended docs checks above.
+
+#### Warn when outputs are written to the machine-local temporary directory
+
+**Classification:** PATCH · **Status:** planned · **Depends on:** none · **Scope:** one PR
+
+When an algorithm runs against an unsaved project, `_project_or_temp_dir`
+(`algorithm/_project_paths.py`) falls back to the machine-local temporary
+directory silently. Push a clear `feedback.pushWarning` that outputs will not be
+portable until the project is saved; `_project_or_temp_dir` already detects the
+empty `context.project().fileName()` case. This is the guardrail formerly
+bundled with the Export Portable Project item (v3.5.0); it pairs with setting
+`Paths/Absolute=False` on project write.
+
+**Regression test:** `test_unsaved_project_warning.py` — mock a
+`QgsProcessingContext` with an empty filename; assert `feedback.pushWarning`
+was called.
+
+#### Add a tracked performance gate for the ITM microbenchmark
+
+**Classification:** PATCH · **Status:** planned · **Depends on:** none · **Scope:** one CI PR
+
+`benchmark.yml` diffs benchmark output against main but never fails, while the
+ITM compile options below are justified by measured speedups. Make the
+deterministic `benchmarks/p2p_runtime.py` (no GDAL) a tracked gate using
+median-of-N and a variance-tolerant threshold against the latest main baseline
+(document the percentage), and record `coverage_runtime` results from the QGIS
+container on a schedule/release. Define the acceptance threshold and measurement
+protocol together with the compile spike.
+
+**Regression tests:** the benchmark harness/workflow check comparing medians;
+start warning-only until the threshold is stable.
+
 ---
 
-## v3.3.0 — MINOR: decompositions, coverage UX, and P.530
+## v3.3.0 — MINOR: decompositions and usability
 
-Decompositions (pure refactor → PATCH) bundled with the P.530 feature (MINOR)
-and coverage/palette UX (MINOR). The decompositions depend on the v3.2.0
-dataclass migration landing first.
+Decompositions (pure refactor → PATCH) bundled with the usability features
+(MINOR). The decompositions depend on the v3.2.0 dataclass migration landing
+first. ITU-R P.530 moved to v3.4.0 to give it its own release.
 
 ### Cleanups (PATCH — bundled in this release)
 
 #### Decompose `run_p2p_analysis` into pipeline stages
 
-**Depends on:** v3.2.0 dataclass migration (the 19-arg `_write_p2p_output_layers`
-call becomes a one-liner once `P2PAnalysisParams` is passed).
+**Classification:** PATCH · **Status:** planned · **Depends on:** v3.2.0 dataclass migration · **Scope:** one PR
 
-`p2p/compute.py:86-260` is 174 lines of straight-line code that mixes nine
-distinct stages. It combines high churn (20 commits, 10× the repo's p80) with
-high complexity (CCN 20, nesting 4). It does not need cleverness — just
-slicing.
+`run_p2p_analysis()` in `p2p/compute.py` is a long straight-line function that
+mixes nine distinct stages. It combines high churn with high complexity; it
+does not need cleverness — just slicing.
 
 **Stage split:**
 
@@ -500,18 +631,12 @@ output. No new tests needed — decomposition preserves the public signature.
 
 #### Decompose `compute_coverage` into pipeline stages
 
-**Depends on:** v3.2.0 dataclass migration (the 30+ positional/keyword arguments
-bundle into `CoverageAnalysisParams` first).
+**Classification:** PATCH · **Status:** planned · **Depends on:** v3.2.0 dataclass migration (including `compute_coverage`) · **Scope:** one PR
 
-**Affected by v2.0.0:** `_build_rx_ground_grid` (lines 37–65) is removed in the
-saalos replacement. Do not reference or split this function; it will not exist
-when this decomposition lands.
-
-`radio_coverage/engine.py:101-207` is one of only two functions in the repo
-flagged as a brain method (81 NLOC, CCN 10, 8 dependents). It takes 30+
-parameters and orchestrates five distinct stages in a single function body,
-mirroring the same shape as `run_p2p_analysis` — different domain, identical
-structural problem.
+`compute_coverage()` in `radio_coverage/engine.py` orchestrates five distinct
+stages in one function body and mirrors the same shape as `run_p2p_analysis()` —
+different domain, identical structural problem. It takes the 44 parameters
+migrated to `CoverageAnalysisParams` in v3.2.0.
 
 **Stage split:**
 
@@ -528,7 +653,9 @@ _execute_and_aggregate(tasks, grid_data, grid_meta, grids, feedback)
 ```
 
 `compute_coverage` becomes a ~25-line orchestrator: build axes → build context →
-build tasks → allocate grids → execute → return `CoverageResult`.
+build tasks → allocate grids → execute → return `CoverageResult`. Keep
+`_allocate_result_grids` isolated: it is the seam the v3.5.0 best-server
+feature will need.
 
 `tests/test_coverage_engine.py` and `tests/test_coverage_engine_extended.py`
 provide regression coverage; behavior must be byte-identical. Pure refactor
@@ -537,24 +664,50 @@ after the dataclass migration → PATCH.
 **Regression tests:** existing `test_coverage_engine.py` /
 `test_coverage_engine_extended.py` must produce byte-identical output.
 
-#### Decompose remaining functions over 100 lines
+#### Decompose remaining large functions
 
-Five functions still exceed the 100-line single-responsibility threshold after
-the targeted decompositions above land:
-`build_coverage_tasks()` (189), `show_profile_chart()` (172),
-`add_panel_params()` (156), `_compute_single_link()` (145),
-`write_fresnel_zone()` (117).
-(`clutter_loss_saalos()` was also on this list but is removed entirely in v2.0.0.)
+**Classification:** PATCH · **Status:** planned · **Depends on:** the two decomposition items above · **Scope:** one PR per function or tight theme
 
-Each should split into 2-3 focused helpers per the 300-line file gate convention.
-Behavior preserved by the existing golden-file tests.
+The ~100-line figure used here is a planning heuristic, not a new hard gate;
+AGENTS.md's 300-line file cap remains the only enforceable size limit. After the
+targeted decompositions above land, the remaining long functions are
+`build_coverage_tasks()`, `show_profile_chart()`, `add_panel_params()`,
+`_compute_single_link()`, and `write_fresnel_zone()`. Split each into 2–3
+focused helpers; behavior preserved by existing golden-file tests.
 
 **Regression tests:** golden-file tests byte-identical. Each decomposed function
-gets 2-3 focused unit tests for the extracted helpers.
+gets 2–3 focused unit tests for the extracted helpers.
 
 ### Features (MINOR — this release's new functionality)
 
+#### Local/offline DEM source
+
+**Classification:** MINOR · **Status:** planned · **Depends on:** none · **Scope:** one PR
+
+Every algorithm currently downloads Copernicus GLO-30 from AWS; there is no DEM
+input parameter, and `Technical_Documentation.md` lists "DEM access depends on
+external network availability" as a known limitation. Add an optional DEM
+raster/file parameter to P2P, Coverage, Batch, and Coverage Comparison (and the
+future best-server algorithm) with a source choice: Copernicus GLO-30
+(auto-download) vs local DEM. Validate CRS, resolution, extent and NoData, and
+document/confirm the vertical datum; reuse the shared DEM grid/cache helpers.
+Keep the current auto-download behavior as the default so existing models and
+projects are unchanged. Record the DEM source in reports and layer metadata.
+
+**Regression tests:**
+- `test_local_dem_parameter_registration.py` — all four algorithms expose the
+  optional parameter and pass it through.
+- `test_local_dem_validation.py` — CRS/extent/NoData rejections.
+- `qgis_integration` test — a run with a local synthetic DEM makes no downloader
+  call.
+
+**Risks:** vertical-datum/resolution mismatches (document them), memory
+footprint, and user-supplied data licensing (the plugin does not redistribute
+local DEMs). Pairs with the cache inspector in the backlog.
+
 #### Reopenable P2P profile chart
+
+**Classification:** MINOR · **Status:** planned · **Depends on:** none · **Scope:** one PR
 
 Closing the P2P chart dock destroys the widget and drops all profile data —
 the chart can only be recovered by re-running the algorithm. Store the last
@@ -568,13 +721,16 @@ produces the same visible chart data.
 
 #### Selectable / colorblind-safe coverage palette
 
+**Classification:** MINOR · **Status:** planned · **Depends on:** none · **Scope:** one PR
+
 `radio_coverage/palette.py` hardwires one discrete pseudocolor ramp. Add a
 palette-choice processing parameter offering the current ramp plus a
 **viridis/colorblind-safe** option and a grayscale option (print/contrast).
 Thread the choice through `apply_coverage_style` and the legend
 (`radio_coverage/legend.py`) so the raster and its legend stay consistent.
 Accessibility + print-quality win. New processing parameter → MINOR; keep the
-current ramp as the default so existing projects render unchanged.
+current ramp as the default so existing projects render unchanged. Legend
+threshold values are a separate item below.
 
 **Regression tests:**
 - `test_palette_parameter_options.py` — assert the parameter offers exactly
@@ -583,10 +739,96 @@ current ramp as the default so existing projects render unchanged.
 - `test_palette_legend_consistency.py` — for each palette, assert the raster
   style and legend reference the same color ramp.
 
+#### User-defined coverage thresholds and legend
+
+**Classification:** MINOR · **Status:** planned · **Depends on:** none (coordinates with the palette item) · **Scope:** one PR
+
+The coverage legend class boundaries and labels are fixed. Add optional
+user-defined legend thresholds (dBm) and labels for the coverage legend,
+saved via QSettings for repeat workflows. Defaults must render byte-identically.
+Keep the legend threshold distinct from RX sensitivity (the usability statistic)
+and from the max analysis distance; explain all three in the dialog/help.
+Multi-threshold statistics written to reports are the v3.5.0 item and may reuse
+the same threshold vocabulary.
+
+**Regression tests:**
+- `test_coverage_thresholds.py` — custom thresholds and labels render with the
+  expected legend boundaries; default output is byte-identical.
+- Extend `test_palette_legend_consistency.py` if the legend code path changes.
+
+#### Embed run parameters as QGIS layer metadata
+
+**Classification:** MINOR · **Status:** planned · **Depends on:** none · **Scope:** one PR
+
+`scripts/package_gpkg.py` embeds rich metadata into its GPKG, but normal output
+layers carry none. Write the run inputs (frequency, TX power, climate,
+%time/location/situation, DEM/clutter source, plugin version) into
+`QgsLayerMetadata` on each output raster/vector, so a layer is self-describing
+a year later and the provenance travels inside the Export Portable Project
+bundle. Use the same field names that the report contract and replay item rely
+on. Additive enrichment with no new parameter or UI → MINOR (could be PATCH at
+implementation time; decide then).
+
+**Regression test:** `test_layer_metadata_provenance.py` — after a coverage or
+P2P run in the `qgis_integration` container, assert each output layer's
+`QgsLayerMetadata` contains frequency, TX power, plugin version, and DEM source
+keywords.
+
+#### Replay run parameters from a report JSON
+
+**Classification:** MINOR · **Status:** planned · **Depends on:** v3.2.0 JSON report contract · **Scope:** one PR
+
+Add an optional `RUN_PARAMETERS_JSON` file parameter to the four algorithms so
+a prior run's report can be replayed without retyping inputs. The file's
+`inputs` section (plus any function-specific fields), validated against the
+current parameter definitions, populates the algorithm parameters; a blank
+value leaves existing behavior unchanged. Report missing/renamed keys and
+schema-version mismatches as clear processing errors, and note that a report
+generated by a newer schema may not be replayable by an older plugin. This
+makes reports an auditable, reproducible run record and complements layer
+metadata and the v3.2.0 `schema_version`.
+
+**Regression tests:**
+- `test_report_parameters_roundtrip.py` — run → report JSON → replay produces
+  identical inputs and results.
+- `test_report_parameters_validation.py` — unknown key, missing input and
+  mismatched schema-version errors.
+
+#### Export diagnostics bundle
+
+**Classification:** MINOR · **Status:** planned · **Depends on:** none · **Scope:** one PR
+
+The USERS-GUIDE support checklist asks for OS, QGIS and plugin versions, the
+tool, parameters and the error text, but there is no automated collection. Add
+a "Save NoWires diagnostics…" menu action (plus a "Copy diagnostics" affordance
+in error feedback) that writes a text/zip bundle: plugin version, QGIS/Python/
+GDAL/Qt versions, OS, relevant `NOWIRES_*` environment variables, auth-config
+presence (never keys or secrets), cache location/size, recent NoWires log lines,
+and the latest run's parameters from the report payload when available. Default
+to redacting local paths/usernames, with an option to include them.
+
+**Regression tests:** `test_diagnostics_bundle.py` (required contents, no secret
+values), a redaction test, and a `qgis_integration` action/dialog lifecycle
+test.
+
+**Risks:** leaking paths or credentials; keep secrets out by construction.
+
+---
+
+## v3.4.0 — MINOR: ITU-R P.530 link availability
+
+One flagship feature in its own release. The design note and the P.837
+rain-rate data-source/licensing decision below are prerequisites, not parallel
+work.
+
+### Features (MINOR)
+
 #### ITU-R P.530 microwave link availability (rain + multipath)
 
-`reliability.py:27-72` exposes an availability percentage explicitly disclaimed
-as "a heuristic blend ... NOT an ITU-R P.530 calculation." This is the core
+**Classification:** MINOR · **Status:** planned · **Depends on:** v3.2.0 JSON report contract · **Scope:** design note first, then one PR per milestone
+
+`reliability.py` exposes an availability percentage explicitly disclaimed as
+"a heuristic blend ... NOT an ITU-R P.530 calculation." This is the core
 workflow of Pathloss 5/6 and the headline number microwave/backhaul engineers
 sign off on. Replace the heuristic with a genuine P.530 chain:
 
@@ -599,16 +841,31 @@ sign off on. Replace the heuristic with a genuine P.530 chain:
 - **Combined availability** and the inverse solve: *fade margin required for a
   target availability* (the "five nines" design question).
 
-Lands in `reliability.py` plus a small `p530.py`; pure math, well-specified by
-the ITU recommendations. Only new data dependency is the ITU-R P.837 rain-rate
-global grid — bundle the coarse grid or fetch on demand through the existing
-tile-download/cache machinery (`tile_download_base.py`). Surface the result in
-the P2P and Batch reports next to the existing availability fields
-(`radio_coverage/reporting.py:189-206`).
+**Design note first.** Before implementation, record: the P.530/P.838/P.837
+scope and validity ranges; report field names; and the P.837 rain-rate data
+source and licensing decision. Default approach: fetch through the existing
+`tile_download_base.py` cache machinery on demand, with a user-supplied rain-map
+override; bundle a grid only if its licence explicitly permits redistribution.
+Record source, version, attribution and decision in `NOTICE.md` and the report
+provenance.
+
+**Implementation milestones (one PR each):**
+1. Multipath outage (P.530 §2.3).
+2. Rain attenuation (P.838 γ_R, P.837 R₀.₀₁, P.530 effective path length).
+3. Combined availability and inverse solve.
+4. Report/label/docs integration and validity-range warnings.
+
+Validate P.530/P.838/P.837 input ranges and warn outside them; document the
+validity envelope. Lands in `reliability.py` plus a small `p530.py`; pure math,
+well specified by the ITU recommendations. Surface the result in the P2P and
+Batch reports next to the existing availability fields. Keep the heuristic
+reachable behind a flag during transition; golden-file report tests must be
+updated, not silently broken. Rename the availability method label only when
+the formal chain is live; the documentation corrected in v3.2.0 says
+"heuristic" until then.
 
 Replaces a public heuristic with a real calculation and adds report fields →
-MINOR. Keep the heuristic reachable behind a flag during transition; golden-file
-report tests must be updated, not silently broken.
+MINOR.
 
 **Regression tests:**
 - `test_p530_multipath_outage.py` — verify P.530 §2.3 calc against ITU reference
@@ -617,34 +874,24 @@ report tests must be updated, not silently broken.
   ITU reference data sheets.
 - `test_p530_combined_availability.py` — verify combined availability and
   inverse solve against known link budgets.
+- `test_p530_validity_warnings.py` — out-of-band inputs produce documented
+  warnings and the data-source fallback path is exercised.
 - Golden-file report tests must be updated (P.530 fields present, heuristic
   fields still present behind flag).
 
-#### Embed run parameters as QGIS layer metadata
-
-`scripts/package_gpkg.py` embeds rich metadata into its GPKG, but normal output
-layers carry none. Write the run inputs (frequency, TX power, climate,
-%time/location/situation, DEM/clutter source, plugin version) into
-`QgsLayerMetadata` on each output raster/vector, so a layer is self-describing a
-year later and the provenance travels inside the Export Portable Project bundle.
-Additive enrichment with no new parameter or UI → MINOR (could be PATCH at
-implementation time; decide then).
-
-**Regression test:** `test_layer_metadata_provenance.py` — after a coverage or
-P2P run in the `qgis_integration` container, assert each output layer's
-`QgsLayerMetadata` contains frequency, TX power, plugin version, and DEM source
-keywords.
-
 ---
 
-## v3.4.0 — MINOR: best-server, export, antenna patterns, P.526 diffraction
+## v3.5.0 — MINOR: planning outputs
 
-Four high-impact features that share the "new algorithm + new output" pattern,
-plus a standards-grade P.526 diffraction diagnostic.
+The outputs professional planners expect once the propagation foundation is in
+place. Every item is PR-sized; no item may grow into a second flagship for this
+release. Dependencies below are explicit.
 
 ### Features (MINOR)
 
 #### Best-server / multi-site composite coverage
+
+**Classification:** MINOR · **Status:** planned · **Depends on:** v3.2.0 dataclass migration, v3.3.0 `compute_coverage` decomposition, and the grid-allocation seam · **Scope:** one PR per milestone
 
 The single largest functional gap for anyone planning more than one
 transmitter. Forsk Atoll, ATDI ICS Telecom, Radio Mobile (network mode) and
@@ -664,13 +911,17 @@ taking a point layer of transmitters (reuse the Batch candidate-TX ingestion in
 - **Overlap / handoff raster** — count of sites above threshold per pixel, or the
   margin between best and second-best server (handoff zones).
 
-Implementation reuses `compute_coverage` per site onto one pre-allocated grid;
-the reduction is an `np.argmax` / `np.maximum.reduce` pass. Per-site runs are
-already parallelized internally, so the outer loop stays sequential.
-Cancellation and progress thread through the existing feedback object.
+`compute_coverage()` currently allocates its own result grids and builds tasks
+internally. Add an explicit output-grid/task seam first (or as a prerequisite PR
+reusing the v3.3.0 `_allocate_result_grids` helper) rather than assuming a
+pre-allocated grid already exists. The reduction is an `np.argmax` /
+`np.maximum.reduce` pass. Per-site runs are already parallelized internally, so
+the outer loop stays sequential. Cancellation and progress thread through the
+existing feedback object.
 
 New processing algorithm → MINOR. Brainstorm the TX-layer schema before code;
-manual QGIS UI test required.
+manual QGIS UI test required. If scope grows, split into milestone PRs:
+best-server raster, max-RSSI, overlap/handoff.
 
 **Regression tests:**
 - `test_best_server_reduction.py` — unit tests for `np.argmax` /
@@ -681,47 +932,18 @@ manual QGIS UI test required.
 - `qgis_integration`-marked test: run a 2-TX best-server analysis and verify
   output rasters contain expected pixel values.
 
-#### Manufacturer antenna-pattern import (NSMA / MSI) and 3D patterns
-
-`antenna.py:150 _read_pattern_points` reads a custom azimuth-only CSV. Pro tools
-ingest real vendor files and model the full sphere. Add:
-
-- **Parsers for NSMA (`.adf`) and Planet/MSI (`.msi`)** pattern files alongside
-  the existing CSV reader, sharing the session cache and the
-  `MAX_PATTERN_ROWS` guard already in `antenna.py`.
-- **Elevation-plane support and 3D synthesis** — accept horizontal *and*
-  vertical cuts and synthesize a 3D gain via cross-weighted interpolation
-  (e.g., the Gain = f(H, V) bilinear-on-the-sphere method), so azimuth *and*
-  electrical/mechanical downtilt are modeled correctly rather than approximated
-  by the current preset front/back + downtilt scalars.
-- Extend `antenna_pattern_preview.py` to render the vertical cut / 3D pattern so
-  non-RF users can still sanity-check the file.
-
-Big accuracy win for sectorized sites; fully contained in `antenna.py` and the
-preview dialog. New file formats + elevation dimension are additive → MINOR.
-Verify `antenna_gain_adjustment_db` callers (P2P, Batch, Coverage) feed the
-elevation angle they already compute (`vertical_angle` in `p2p/compute.py:170`).
-
-**Regression tests:**
-- `test_nsma_adf_parser.py` — parse representative `.adf` files; assert gain
-  values at cardinal angles match expectations; assert `MAX_PATTERN_ROWS` cap
-  applies.
-- `test_msi_parser.py` — parse representative `.msi` files; same checks.
-- `test_antenna_3d_synthesis.py` — assert 3D gain interpolation returns
-  azimuth-only gain when elevation is 0°; assert vertical-only pattern at
-  azimuth 0°; assert pattern preview renders without error.
-- Existing `test_antenna_patterns.py` must still pass (CSV import unchanged).
-
 #### Export Portable Project (drop-and-open on any OS)
 
-Results are portable today only if the user saves the project *before* running an
-algorithm: `_project_or_temp_dir` (`algorithm/_project_paths.py`) writes outputs
-to `<project_dir>/nowires_<name>/` when the project is saved, but falls back to
-`/tmp/NoWires-<user>/…` otherwise — machine-local, user-specific, lost on reboot,
-with absolute paths baked into the `.qgz`. There is no one-click way to bundle a
-finished analysis for transfer to another PC/Mac/Linux machine. The one-off
-`scripts/export_portable.py` and `scripts/package_gpkg.py` prove the recipe but
-are hardcoded demos, not a feature.
+**Classification:** MINOR · **Status:** planned · **Depends on:** v3.2.0 unsaved-project warning and v3.3.0 layer metadata · **Scope:** one PR
+
+Results are portable today only if the user saves the project *before* running
+an algorithm: `_project_or_temp_dir` (`algorithm/_project_paths.py`) writes
+outputs to `<project_dir>/nowires_<name>/` when the project is saved, but falls
+back to `/tmp/NoWires-<user>/…` otherwise — machine-local, user-specific, lost
+on reboot, with absolute paths baked into the `.qgz`. There is no one-click way
+to bundle a finished analysis for transfer to another PC/Mac/Linux machine. The
+one-off `scripts/export_portable.py` and `scripts/package_gpkg.py` prove the
+recipe but are hardcoded demos, not supported interfaces.
 
 Add an **"Export Portable Project"** processing algorithm that bundles every
 NoWires layer + report into a chosen folder that opens unchanged on any OS:
@@ -740,66 +962,88 @@ NoWires layer + report into a chosen folder that opens unchanged on any OS:
   fidelity (avoid SLD for the colour-ramp coverage style — lossy).
 - Copy the CSV/JSON/HTML reports alongside, and optionally zip the folder.
 
-**Bundled guardrail (robustness, PATCH on its own):** when an algorithm runs
-against an **unsaved** project, push a clear `feedback.pushWarning` that outputs
-are going to a machine-local temp dir and will not be portable until the project
-is saved — `_project_or_temp_dir` already detects this case (empty
-`context.project().fileName()`); it just needs to warn instead of silently
-falling back to `/tmp`. Pairs naturally with also setting
-`Paths/Absolute=False` on project write.
-
 Caveats to document: a QGIS 4.0 (Qt6) `.qgz` may not open in 3.x (open on
 same-or-newer QGIS); custom user-defined CRS and external SVG/fonts don't travel
 (NoWires styling uses built-in renderers, so this is normally a non-issue).
 
-New processing algorithm → MINOR; the unsaved-project warning is a small
-robustness fix that can ship first. Brainstorm the output-folder/zip UX before
-code. **Test gate:** manual QGIS round-trip test (export on Linux/macOS, open
-on Windows + vice versa) recorded in the PR; add a `qgis_integration`-marked
-test that verifies the produced `.qgz` references relative paths and that
-output GeoTIFFs contain CRS + NoData. The unsaved-project warning must also
-have a unit test (`feedback.pushWarning` spy).
+New processing algorithm → MINOR. Brainstorm the output-folder/zip UX before
+code. The unsaved-project warning already ships in v3.2.0. **Test gate:** manual
+QGIS round-trip test (export on Linux/macOS, open on Windows + vice versa)
+recorded in the PR; add a `qgis_integration`-marked test that verifies the
+produced `.qgz` references relative paths and that output GeoTIFFs contain CRS +
+NoData.
 
 **Regression tests:**
 - `test_export_portable_relative_paths.py` — `qgis_integration`-marked; after
   export, parse the `.qgz` and assert `<Paths>/Absolute` is `False`.
 - `test_export_portable_geotiff_crs.py` — `qgis_integration`-marked; assert
   output GeoTIFFs contain EPSG:4326 CRS and NoData value.
-- `test_unsaved_project_warning.py` — mock `QgsProcessingContext` with empty
-  filename; assert `feedback.pushWarning` was called.
 
-#### Coverage statistics, served-area polygons, and KMZ export
+#### Coverage threshold statistics
 
-Three small, high-leverage outputs every professional tool ships, all built on
-grids NoWires already computes:
+**Classification:** MINOR · **Status:** planned · **Depends on:** the v3.3.0 threshold/legend item (uses the same threshold definitions) · **Scope:** one PR
 
-- **Threshold statistics** — % of analysis area above each signal threshold (and
-  % population if the user supplies a population raster), written into the
-  coverage report (`radio_coverage/reporting.py`).
-- **Served-area vector polygons** — polygonize the coverage raster at one or more
-  thresholds (GDAL `Polygonize`) into a styled vector layer, so coverage can be
-  intersected with other GIS data.
-- **KML / KMZ export** — coverage raster → coloured ground-overlay KMZ and the
-  P2P path/profile → KML, for Google Earth sharing (a CloudRF / Radio Mobile
-  staple). One-click export of the same data already loaded into QGIS.
+For a user-supplied list of signal thresholds, compute the percentage of valid
+analysis area above each threshold and write a table into the coverage report
+(`radio_coverage/reporting.py`). Population-weighted percentages are deferred
+to the backlog. This is a pure numpy/report change and is unit-testable without
+a QGIS runtime.
 
-Low effort, high visibility; mostly additive output parameters on existing
-algorithms → MINOR. The served-area and statistics passes are pure numpy/GDAL
-and unit-testable without a QGIS runtime.
+**Regression test:** `test_coverage_threshold_statistics.py` — synthetic grid;
+assert % above each threshold matches hand-computed values.
+
+#### Served-area vector polygons
+
+**Classification:** MINOR · **Status:** planned · **Depends on:** none · **Scope:** one PR
+
+Polygonize the coverage raster at one or more thresholds (GDAL `Polygonize`)
+into a styled vector layer, so coverage can be intersected with other GIS data.
+Mostly an additive output on the coverage algorithm → MINOR.
+
+**Regression test:** `test_served_area_polygonize.py` — synthetic grid; assert
+polygon count and area match expected.
+
+#### KML / KMZ export
+
+**Classification:** MINOR · **Status:** planned · **Depends on:** none · **Scope:** one PR
+
+Coverage raster → coloured ground-overlay KMZ, and the P2P path/profile → KML,
+for Google Earth sharing (a CloudRF / Radio Mobile staple). One-click export of
+the same data already loaded into QGIS.
+
+**Regression test:** `test_kmz_export.py` — verify KMZ contains expected
+overlays; verify KML contains P2P path coordinates.
+
+#### Manufacturer antenna-pattern parsers (NSMA / MSI)
+
+**Classification:** MINOR · **Status:** planned · **Depends on:** representative redistributable test fixtures (prerequisite) · **Scope:** one PR
+
+`antenna.py::_read_pattern_points` reads a custom azimuth-only CSV. Pro tools
+ingest real vendor files. Add parsers for **NSMA (`.adf`)** and **Planet/MSI
+(`.msi`)** pattern files alongside the existing CSV reader, sharing the session
+cache and the `MAX_PATTERN_ROWS` guard already in `antenna.py`. Parse
+horizontal and, where present, vertical cuts into a common internal
+representation; applying vertical cuts to gain calculation and synthesizing 3D
+patterns is the separate backlog item below. Obtain representative test files
+with redistributable licensing and confirm the format documentation before
+coding.
+
+New file formats are additive → MINOR. Existing `test_antenna_patterns.py`
+(CSV import) must still pass.
 
 **Regression tests:**
-- `test_coverage_threshold_statistics.py` — synthetic grid; assert % above
-  threshold matches hand-computed values.
-- `test_served_area_polygonize.py` — synthetic grid; assert polygon count and
-  area match expected.
-- `test_kmz_export.py` — verify KMZ contains expected overlays; verify KML
-  contains P2P path coordinates.
+- `test_nsma_adf_parser.py` — parse representative `.adf` files; assert gain
+  values at cardinal angles match expectations; assert `MAX_PATTERN_ROWS` cap
+  applies.
+- `test_msi_parser.py` — parse representative `.msi` files; same checks.
 
 #### Diffraction-loss obstruction breakdown (diagnostic) per ITU-R P.526
 
+**Classification:** MINOR · **Status:** planned · **Depends on:** v3.3.0 `run_p2p_analysis` decomposition · **Scope:** one PR
+
 ITM already accounts for diffraction in the predicted loss via its internal
-knife-edge + smooth-earth (Vogler 3-radii) blend in `pyitm_ng/propagation.py`, but
-that model operates on **smoothed horizon geometry** — it does not identify
+knife-edge + smooth-earth (Vogler 3-radii) blend in `pyitm_ng/propagation.py`,
+but that model operates on **smoothed horizon geometry** — it does not identify
 individual terrain peaks. Pathloss, Radio Mobile, and professional RF-planning
 tools (Atoll, ICS Telecom) show the per-obstacle breakdown as a diagnostic
 overlay: which ridge dominates, individual knife-edge loss contributions, and
@@ -814,17 +1058,17 @@ Deygout/Bullington/Epstein-Peterson heuristics — explanatory depth that does
 
 **Scope (in implementation order):**
 
-1. **Obstruction extraction from terrain profile** — already partially done:
-   `fresnel_profile_analysis()` returns `obstructs_los` boolean arrays
-   (`fresnel.py:90-106`). Refine into a function `extract_diffraction_obstacles()`
-   that isolates each ridge's (distance_km, height_m, peak_idx) from the existing
-   terrain-bulge array, using the same `step_m` resolution as the profile.
+1. **Obstruction extraction from terrain profile** — `fresnel_profile_analysis()`
+   already returns `obstructs_los` boolean arrays (`fresnel.py`). Refine into a
+   function `extract_diffraction_obstacles()` that isolates each ridge's
+   (distance_km, height_m, peak_idx) from the existing terrain-bulge array,
+   using the same `step_m` resolution as the profile.
 
 2. **Single knife-edge diffraction** — per-obstacle loss via `J(ν)` Fresnel
    integral (P.526 §3.1, Eq. 4-6), where ν = h × √(2/λ × (1/d₁ + 1/d₂)). The
-   ITM codebase already has `fresnel_integral()` in `pyitm_ng/propagation.py:49`
-   (TN101 approximation); reuse or re-derive from the same Abramowitz & Stegun
-   rational approximation that P.526 references.
+   ITM codebase already has `fresnel_integral()` in
+   `pyitm_ng/propagation.py` (TN101 approximation); reuse or re-derive from the
+   same Abramowitz & Stegun rational approximation that P.526 references.
 
 3. **Deygout cascading method** (P.526 §4.1) — the primary algorithm for
    multiple obstacles. Find the dominant obstacle that maximizes per-knife
@@ -841,48 +1085,42 @@ Deygout/Bullington/Epstein-Peterson heuristics — explanatory depth that does
    obstacle spacing but historically widespread and referenced in P.526
    Attachment 1.
 
-6. **Rounded-obstacle correction** (P.526 §5) — when a ridge has a measurable
-   radius of curvature (estimated from DEM elevation profile), apply the
-   Dougherty & Maloney rounded-obstacle correction that increases loss for
-   smooth hilltops vs. sharp knife-edges. Moderate extra effort; enabled by a
-   toggle or automatic when the profile has ≤1 sample at the peak.
-
-7. **Chart and report surface** — extend `p2p/chart.py` to render per-obstacle
+6. **Chart and report surface** — extend `p2p/chart.py` to render per-obstacle
    loss bars below the profile chart and annotate each ridge with its knife-edge
    loss. Add a "Diffraction" section to the P2P HTML report payload
-   (`report/payloads.py`) and render it in `report/p2p_html.py`. The chart's
-   existing "Obstructions" toggle (`chart_format.py:29-58`) already identifies
-   up to 5 peak obstructions sorted by Fresnel deficit — extend it to show
-   Deygout loss per peak.
+   (`report/payloads.py`) and render it through `report/export.py`
+   (`build_html_document`). The chart's existing "Obstructions" toggle
+   (`p2p/chart_format.py::build_obstruction_data`) already identifies up to 5
+   peak obstructions sorted by Fresnel deficit — extend it to show Deygout loss
+   per peak.
+
+The P.526 rounded-obstacle correction (§5) is deferred to the backlog.
 
 **Implementation plan:**
-- New module `diffraction/` with `p526.py` (P.526 knife-edge + rounded-obstacle
-  functions), `deygout.py` (cascading solver), `bullington.py`,
-  `epstein_peterson.py`. Total ~400-600 lines across 4 files.
+- New module `diffraction/` with `p526.py` (P.526 knife-edge functions),
+  `deygout.py` (cascading solver), `bullington.py`, `epstein_peterson.py`.
+  Total ~300-500 lines across 4 files.
 - Each P.526 method accepts the same input shape: `(distances_km,
   elevations_m, f_mhz, tx_h, rx_h)` and returns `(total_loss_db,
   per_obstacle_losses: list[tuple[str, float, float]])`.
 - Expose a single dispatch `compute_p526_breakdown(method="deygout" | "bullington" | "epstein_peterson")`.
 - Call from `run_p2p_analysis()` in `p2p/compute.py` after the existing
-  `fresnel_profile_analysis()` call at line 162; feed results into
-  `chart_kwargs` and `report_payload`.
-- No new dependencies. Pure geometry + arithmetic on a list of ~100-500
-  elevation points. The Fresnel integral uses the same `sqrt()`, `log10()`,
-  `atan()` functions already available via `math` / `numpy`.
+  `fresnel_profile_analysis()` call; feed results into `chart_kwargs` and
+  `report_payload`.
+- No new dependencies. Pure geometry + arithmetic on ~100-500 elevation points.
+  The Fresnel integral uses the same `sqrt()`, `log10()`, `atan()` functions
+  already available via `math` / `numpy`.
 
 **Classification:** additive report/chart content with no change to the ITM
-loss prediction → MINOR per AGENTS.md. Shipped in v3.4.0 alongside the other
-diagnostic/polish features.
+loss prediction → MINOR per AGENTS.md.
 
 **Regression tests:**
 - `test_diffraction_breakdown.py` — synthetic terrain profiles (single knife,
-  double knife separated by 5 km, triple knife, flat terrain, single rounded
-  obstacle); assert Deygout/Bullington/Epstein-Peterson loss matches
-  hand-computed values from P.526 reference examples.
+  double knife separated by 5 km, triple knife, flat terrain); assert
+  Deygout/Bullington/Epstein-Peterson loss matches hand-computed values from
+  P.526 reference examples.
 - `test_p526_knife_edge.py` — verify single-knife J(ν) against the ITU P.526
   Annex 1 tabulated values (ν = 0, 0.5, 1.0, 2.0, 3.0, 5.0).
-- `test_p526_rounded_obstacle.py` — verify rounded-obstacle correction against
-  the Dou-gherty & Maloney reference curves for ρ/λ = 10, 100.
 - Golden-file P2P report tests must show the new obstruction breakdown section
   with per-obstacle loss values.
 
@@ -890,24 +1128,22 @@ diagnostic/polish features.
 
 ## Backlog — longer-horizon items
 
-Items not assigned to a specific release. Sequenced by dependency and impact.
+Items not assigned to a specific release. Items have **Status:** backlog unless
+noted; they are candidates, not commitments. Sequenced by dependency and impact.
 
 ### Performance
 
-#### Speed up coverage compute: compile the ITM core
+#### Evaluate the ITM core performance options (decision spike)
 
-**Note:** v2.0.0 (saalos replacement) already removes `_build_rx_ground_grid`
-from `radio_coverage/engine.py`, eliminating an O(grid²) DEM sample pass that
-ran before every advanced-mode coverage analysis. That win ships before this
-item; the bottleneck addressed here is the per-pixel ITM loop, which remains.
+**Classification:** PATCH (Options B/C) or MINOR (Option A) · **Status:** spike · **Depends on:** v3.2.0 tracked microbenchmark gate · **Scope:** timeboxed spike; no implementation committed
 
 Coverage generation time is dominated by the per-pixel ITM computation, not by
 the QGIS plumbing. `radio_coverage/_executor.py` maps pixel chunks across a
 `ProcessPoolExecutor`; each task samples a terrain line and runs the pure-Python
 Longley–Rice port in `pyitm_ng/` (`compute_itm_p2p` →
-`pyitm_ng/propagation.py`, `pyitm_ng/variability.py`, `pyitm_ng/terrain.py`). The interpreted
-inner loop is the bottleneck; the surrounding multiprocessing, chunking
-(`_dynamic_chunk_size`), and shared-memory grid are already efficient.
+`pyitm_ng/propagation.py`, `pyitm_ng/variability.py`, `pyitm_ng/terrain.py`). The
+interpreted inner loop is the bottleneck; the surrounding multiprocessing,
+chunking (`_dynamic_chunk_size`), and shared-memory grid are already efficient.
 
 **Measured baseline (don't assume — this was profiled).** A microbenchmark of
 `predict_p2p` on a representative 101-sample profile (CPython 3.12, best-of-N):
@@ -924,10 +1160,11 @@ and because per-pixel work also includes terrain sampling, antenna/clutter, and
 multiprocessing/IPC, the whole-coverage gain is single-digit percent. The
 compile itself was clean: all 7 modules built to `.so`, output bit-identical.
 
-Three approaches below, ordered by ceiling. All behavior-preserving. In every case, keep a **pure-Python
-fallback** so the plugin still loads where a compiled artifact isn't available
-— the bundled-plugin install model can't assume a C toolchain on the user's
-machine — and gate the bundling/packaging decision in `release.yml` accordingly.
+Three approaches below, ordered by ceiling. All behavior-preserving. In every
+case, keep a **pure-Python fallback** so the plugin still loads where a compiled
+artifact isn't available — the bundled-plugin install model can't assume a C
+toolchain on the user's machine — and gate the bundling/packaging decision in
+`release.yml` accordingly.
 
 **Option A — bind to the NTIA/itm C++ reference (fastest, most authoritative).** *(MINOR — new native build dependency, per-platform binary matrix, and golden-test re-baseline.)*
 The bundled `pyitm_ng/` is a pure-Python port whose documented upstream is the NTIA
@@ -983,25 +1220,25 @@ is judged sufficient.
 
 **Option C — de-numpy the hot spots, then mypyc-compile (higher ceiling, no FFI).**
 The reason Option B caps at ~15% is numpy overhead on 101-element arrays. Rewrite
-the small-array hot functions — `compute_delta_h` (`pyitm_ng/terrain.py:73`, ~23% of
-per-call time), `linear_least_squares_fit` (`pyitm_ng/variability.py:83`),
-`find_horizons`, `smooth_earth_diffraction` — as **pure scalar Python loops** over
-the profile (no `np.sum`/`np.dot`/`np.std` on tiny arrays). Interpreted, that may
-be a wash or slightly slower; **compiled with mypyc it is the sweet spot** — a
+the small-array hot functions — `compute_delta_h` in `pyitm_ng/terrain.py` (~23%
+of per-call time), `linear_least_squares_fit` in `pyitm_ng/variability.py`,
+`find_horizons`, and `smooth_earth_diffraction` — as **pure scalar Python loops**
+over the profile (no `np.sum`/`np.dot`/`np.std` on tiny arrays). Interpreted, that
+may be a wash or slightly slower; **compiled with mypyc it is the sweet spot** — a
 scalar C loop beats numpy's per-call overhead at this size, plausibly reaching the
 2–4× range without leaving Python or taking on a native-binary matrix. This is a
 real refactor of numeric code, so the bit-stability gate below is mandatory and
-the risk is higher than Option B. Best value-to-risk if the benchmark (below)
-confirms the ITM loop dominates whole-coverage wall-clock.
+the risk is higher than Option B. Best value-to-risk if the benchmark confirms
+the ITM loop dominates whole-coverage wall-clock.
 
 **Hard correctness gate (all options):** numeric output must stay bit-stable.
 `tests/test_itm_reference_vectors.py` + `tests/test_itm_reference_smoke.py` are
 the gate — most critical for Option C, where numeric code is actually rewritten
-(not just recompiled). Note a subtlety for Option A: C++ floating-point (libm, FMA, compiler
-flags) may differ from the Python port in the last bits, so validate the binding
-against the NTIA reference CSVs and decide an explicit tolerance — the C++ lib is
-the *more* authoritative reference, so any divergence is the port's, not the
-lib's.
+(not just recompiled). Note a subtlety for Option A: C++ floating-point (libm,
+FMA, compiler flags) may differ from the Python port in the last bits, so
+validate the binding against the NTIA reference CSVs and decide an explicit
+tolerance — the C++ lib is the *more* authoritative reference, so any divergence
+is the port's, not the lib's.
 
 **Secondary levers (separate, larger efforts):**
 
@@ -1012,7 +1249,11 @@ lib's.
   but it is a real design change with its own correctness surface. Scope
   separately.
 
-**Sequencing:** benchmark first. `benchmarks/` and
+**Decision gate:** before implementing any option, re-run the baseline through
+the v3.2.0 tracked microbenchmark gate and record in a short design note the
+chosen option, expected whole-coverage gain, packaging/build cost, platform
+coverage, and maintenance owner. If no option clears the agreed threshold, stop
+and leave the pure-Python path as-is. `benchmarks/` and
 `tests/test_coverage_engine_perf.py` already exist — capture a baseline
 coverage-run profile to confirm the ITM loop is the dominant cost before
 investing in the compile/packaging work, then re-measure to quantify the gain.
@@ -1032,51 +1273,106 @@ additive packaging and test-surface work, not a pure optimization.
 - Option C: add `test_itm_scalar_hotspots.py` — compare de-numpified functions
   against numpy originals element-by-element on representative profiles.
 
-#### P.1812 and P.452 propagation models
+### Propagation models (epics)
 
-- **ITU-R P.1812 as an alternative point-to-area model** — a second propagation
-  engine lets users cross-check ITM against the modern European
-  terrestrial/broadcast model (30 MHz – 6 GHz, location-percentage based, widely
-  used for DTT planning). Would live beside `pyitm_ng/` as an isolated
-  pure-computation package (same `import-linter` "no qgis" contract as `pyitm_ng/`)
-  and be selectable per algorithm. **Heavy:** P.1812 pulls in P.526 diffraction,
-  clutter handling, and troposcatter — a substantial implementation effort.
-  MINOR, but scope a full spec before committing.
+#### ITU-R P.1812 as an alternative point-to-area model
 
-- **ITU-R P.452 interference / coordination contours** — the other half of
-  network planning: carrier-to-interference C/(I+N) between a victim and one or
-  more interferers, and coordination contours for spectrum sharing. High value
-  for shared-spectrum and licensing work, but P.452 is a large model in its own
-  right. Treat as a separate epic after P.1812 establishes the multi-model
-  pattern. New algorithm + model → MINOR.
+**Classification:** MINOR · **Status:** backlog · **Depends on:** ITU-R P.526 diffraction core (v3.5.0) and a full model spec · **Scope:** epic; scope a spec before committing
 
-**Regression tests:** each new model gets its own reference-vector test suite
-mirroring `test_itm_reference_vectors.py`. P.1812: `test_p1812_reference_vectors.py`.
-P.452: `test_p452_reference_vectors.py`.
+A second propagation engine lets users cross-check ITM against the modern
+European terrestrial/broadcast model (30 MHz – 6 GHz, location-percentage based,
+widely used for DTT planning). Would live beside `pyitm_ng/` as an isolated
+pure-computation package (same `import-linter` "no qgis" contract as `pyitm_ng/`)
+and be selectable per algorithm. **Heavy:** P.1812 pulls in P.526 diffraction,
+clutter handling, and troposcatter — a substantial implementation effort.
+MINOR, but scope a full spec before committing.
+
+**Regression tests:** `test_p1812_reference_vectors.py` mirroring
+`test_itm_reference_vectors.py`.
+
+#### ITU-R P.452 interference / coordination contours
+
+**Classification:** MINOR · **Status:** backlog · **Depends on:** P.1812 establishing the multi-model pattern · **Scope:** separate epic after P.1812
+
+The other half of network planning: carrier-to-interference C/(I+N) between a
+victim and one or more interferers, and coordination contours for spectrum
+sharing. High value for shared-spectrum and licensing work, but P.452 is a large
+model in its own right. Treat as a separate epic after P.1812 establishes the
+multi-model pattern. New algorithm + model → MINOR.
+
+**Regression tests:** `test_p452_reference_vectors.py` mirroring
+`test_itm_reference_vectors.py`.
 
 ### Features (MINOR — unscheduled)
 
+#### 3D antenna pattern synthesis (elevation-plane support)
+
+**Classification:** MINOR · **Status:** backlog · **Depends on:** NSMA/MSI parsers (v3.5.0) · **Scope:** one PR
+
+Accept horizontal *and* vertical cuts and synthesize a 3D gain via
+cross-weighted interpolation (e.g., the Gain = f(H, V) bilinear-on-the-sphere
+method), so azimuth *and* electrical/mechanical downtilt are modeled correctly
+rather than approximated by the current preset front/back + downtilt scalars.
+Extend `antenna_pattern_preview.py` to render the vertical cut / 3D pattern so
+non-RF users can still sanity-check the file. Verify `antenna_gain_adjustment_db`
+callers (P2P, Batch, Coverage) feed the elevation angle they already compute
+(`vertical_angle` in `p2p/compute.py`).
+
+**Regression test:** `test_antenna_3d_synthesis.py` — assert 3D gain
+interpolation returns azimuth-only gain when elevation is 0°; assert
+vertical-only pattern at azimuth 0°; assert pattern preview renders without
+error.
+
+#### Rounded-obstacle correction (ITU-R P.526 §5)
+
+**Classification:** MINOR · **Status:** backlog · **Depends on:** P.526 diffraction core (v3.5.0) · **Scope:** one PR
+
+When a ridge has a measurable radius of curvature (estimated from the DEM
+elevation profile), apply the Dougherty & Maloney rounded-obstacle correction
+that increases loss for smooth hilltops versus sharp knife-edges. Enabled by a
+toggle or automatically when the profile has ≤1 sample at the peak.
+
+**Regression test:** `test_p526_rounded_obstacle.py` — verify the rounded-obstacle
+correction against the Dougherty & Maloney reference curves for ρ/λ = 10, 100.
+
+#### Optional population-weighted coverage statistics
+
+**Classification:** MINOR · **Status:** backlog · **Depends on:** coverage threshold statistics (v3.5.0) · **Scope:** one PR
+
+If the user supplies a population raster, compute the percentage of population
+above each coverage threshold alongside the area percentages. Adds a new input
+raster and data-quality/CRS handling; the plugin must not bundle population
+data. Report the population dataset source in the run metadata.
+
+**Regression test:** `test_population_weighted_statistics.py` — synthetic
+population grid; assert weighted percentages match hand-computed values.
+
 #### Equipment presets (radio library)
+
+**Classification:** MINOR · **Status:** backlog · **Depends on:** coordinate with the v3.3.0 report-replay/preset design · **Scope:** one PR
 
 Antenna presets exist (`ANTENNA_PRESETS`), but link-budget parameters —
 frequency, TX power, RX sensitivity, cable loss — are entered raw every run. Add
-a small JSON-backed library of named radio profiles
-(e.g. "RF-7800V — 47 MHz, 10 W, −116 dBm") that populate those fields, editable
-via a dialog (mirror the `antenna_pattern_preview.py` dialog lifecycle). Ship a
-default library, allow user additions. Mirrors pro-tool equipment libraries and
+a small JSON-backed library of named radio profiles (e.g. "RF-7800V — 47 MHz,
+10 W, −116 dBm") that populate those fields, editable via a dialog (mirror the
+`antenna_pattern_preview.py` dialog lifecycle). Ship a default library, allow
+user additions. Design together with the v3.3.0 report-replay parameter concept
+so there is one preset story, not two. Mirrors pro-tool equipment libraries and
 cuts repetitive, error-prone entry; pairs with the portability theme. New
 functionality + likely new parameters → MINOR.
 
 **Regression tests:**
-- `test_equipment_presets_load.py` — load default library; assert all presets have
-  required fields; assert frequency/power/sensitivity values are valid.
+- `test_equipment_presets_load.py` — load default library; assert all presets
+  have required fields; assert frequency/power/sensitivity values are valid.
 - `test_equipment_presets_dialog.py` — `qgis_integration`-marked; verify dialog
   lifecycle (open, select, apply, close) without leaks.
 
 #### Organize the plugin menu / add a NoWires dock panel
 
-`nowires.py` adds eight flat entries to the Plugins menu (P2P, Coverage,
-Batch, Comparison, Opacity, 3D, Pattern Preview, Clear Cache). Two options,
+**Classification:** PATCH (option 1) or MINOR (option 2) · **Status:** backlog · **Depends on:** none · **Scope:** option 1 one PR; option 2 separate
+
+`nowires.py` adds eight flat entries to the Plugins menu (P2P, Coverage, Batch,
+Comparison, Opacity, 3D, Pattern Preview, Clear Cache). Two options,
 escalating:
 
 1. **Submenu grouping** *(small, PATCH on its own)*: split into **Analysis ▸**
@@ -1099,12 +1395,14 @@ test for dock widget lifecycle.
 
 #### Live AOI / coverage-footprint preview on the canvas
 
+**Classification:** MINOR · **Status:** backlog · **Depends on:** none · **Scope:** one PR
+
 Today the user types a TX point + radius and learns the actual area only *after*
 the run (and the DEM download). Every professional tool shows the footprint as
 it is set. Draw a **rubber-band preview** — a circle/extent on the map canvas
 that updates as the TX point and radius change — so users see what they are
 about to compute before committing. This pairs with the pre-run AOI/tile-size
-summary (v1.7.1) and is the single biggest change to the plugin's feel.
+summary and is the single biggest change to the plugin's feel.
 
 This is the legitimate case for a **custom Processing parameter widget** (via
 `createCustomParametersWidget` / a parameter widget wrapper) — the one thing the
@@ -1117,3 +1415,55 @@ manual QGIS UI test before tagging. New interactive UI → MINOR.
 **Regression tests:** `test_aoi_preview_geometry.py` — unit test for the preview
 geometry calculation (radius → canvas extent with CRS reprojection); the
 custom-Qt widget itself must be manually tested in QGIS (not CI-validateable).
+
+#### Output CRS option
+
+**Classification:** MINOR · **Status:** backlog · **Depends on:** none · **Scope:** one PR
+
+Analysis is geographic and outputs are fixed to EPSG:4326. Add an optional
+`OUTPUT_CRS` parameter to the four algorithms (default EPSG:4326, with a
+convenience "project CRS" choice) and reproject rasters/vectors on write,
+keeping layers, legends and reports consistent. Analysis itself remains
+geographic. Document the dateline/precision caveats. New parameter → MINOR.
+
+**Regression tests:** `test_output_crs_utm.py` — output CRS/geotransform/pixel
+values preserved; default EPSG:4326 golden output unchanged; `qgis_integration`
+round-trip.
+
+#### Cache inspector / selective cache management
+
+**Classification:** MINOR · **Status:** backlog · **Depends on:** none · **Scope:** one PR
+
+The only cache control is the all-or-nothing "Clear DEM Cache". Add a "NoWires
+Cache" menu dialog listing DEM/WorldCover cache entries with size and last-used,
+an "open folder" action, and selective delete; never delete entries referenced
+by current project layers. Keep the existing clear-all path. Keep it read-only
+first if the custom-Qt surface is too much for one PR.
+
+**Regression tests:** `test_cache_inspector_listing.py`,
+`test_cache_inspector_skip_in_use.py`, `qgis_integration` dialog lifecycle
+test.
+
+#### Localization and accessibility scaffolding
+
+**Classification:** MINOR · **Status:** backlog · **Depends on:** none · **Scope:** one PR
+
+There is no translation infrastructure (no `.ts` files, no `tr()` wrapping), and
+accessibility is only indirectly addressed by the colorblind-safe palette. Add
+Qt translation loading/`tr()` wrappers and `.ts` scaffolding following the QGIS
+plugin cookbook; review keyboard focus, labels, accessible names and chart
+contrast.
+
+**Regression tests:** translation-load smoke test; the manual UI checklist in
+the PR template.
+
+### Non-goals for this horizon
+
+- Qt 5 / QGIS 3 compatibility layers (README: no plans to add one).
+- Reintroducing the removed GPL-derived Contour Lines/hillshade feature.
+- Bundling third-party rain/climate/model data before its licence explicitly
+  permits redistribution.
+- A native ITM build before the performance spike accepts an option and the
+  per-platform release matrix exists.
+- Plugin-launched 3D canvases on Windows (the native QGIS 3D view remains the
+  documented route).

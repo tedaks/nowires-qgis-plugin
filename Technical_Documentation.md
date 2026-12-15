@@ -12,9 +12,11 @@ For installation and routine use, see [USERS-GUIDE.md](USERS-GUIDE.md).
 
 NoWires is a QGIS 4 plugin that combines:
 
-- point-to-point radio propagation analysis
-- area coverage heatmap analysis
+- point-to-point and batch point-to-point radio propagation analysis
+- area coverage heatmap analysis and coverage comparison
+- antenna pattern handling and ITU-R clutter/vegetation/building-entry loss correction
 - DEM download, caching, and clipping support
+- CSV/JSON/HTML/PDF report export, profile charts, and 3D scene support
 
 The runtime target is QGIS 4 with its bundled Qt 6 / PyQt 6 stack. The plugin does not include a Qt 5 compatibility layer; UI code should use Qt 6 API locations and scoped enum names directly.
 
@@ -37,6 +39,10 @@ The plugin is organized around QGIS Processing algorithms exposed by a custom pr
   Point-to-point analysis
 - [algorithm/coverage.py](algorithm/coverage.py)
   Coverage heatmap analysis
+- [algorithm/coverage_comparison.py](algorithm/coverage_comparison.py)
+  Coverage comparison
+- [algorithm/batch.py](algorithm/batch.py)
+  Batch P2P analysis
 
 ### Supporting Modules
 
@@ -44,38 +50,42 @@ The plugin is organized around QGIS Processing algorithms exposed by a custom pr
   ITM bridge, Fresnel analysis, signal-level definitions
 - [fresnel.py](fresnel.py)
   Fresnel zone and LOS analysis
-- [coverage/engine.py](coverage/engine.py)
+- [radio_coverage/engine.py](radio_coverage/engine.py)
   Coverage raster computation
-- [coverage/compute.py](coverage/compute.py)
+- [radio_coverage/compute.py](radio_coverage/compute.py)
   Shared coverage propagation helpers
-- [coverage/analysis_params.py](coverage/analysis_params.py)
-  Coverage algorithm parameter registration
-- [coverage/params.py](coverage/params.py)
-  Coverage parameter definitions and defaults
-- [coverage/pool.py](coverage/pool.py)
+- [radio_coverage/coverage_grids.py](radio_coverage/coverage_grids.py)
+  Coverage grid container helper
+- [radio_coverage/analysis_params.py](radio_coverage/analysis_params.py)
+  Coverage analysis parameter dataclass
+- [radio_coverage/params.py](radio_coverage/params.py)
+  Coverage parameter registration, extraction, and defaults
+- [radio_coverage/pool.py](radio_coverage/pool.py)
   Coverage multiprocessing pool and shared-memory management
-- [coverage/_executor.py](coverage/_executor.py)
-  Coverage multiprocessing executor (extracted from coverage_pool)
-- [coverage/result_dispatch.py](coverage/result_dispatch.py)
-  Batch result dispatch and failure logging (extracted from coverage_pool)
-- [coverage/tasks.py](coverage/tasks.py)
+- [radio_coverage/_executor.py](radio_coverage/_executor.py)
+  Coverage multiprocessing executor (extracted from radio_coverage.pool)
+- [radio_coverage/result_dispatch.py](radio_coverage/result_dispatch.py)
+  Batch result dispatch and failure logging (extracted from radio_coverage.pool)
+- [radio_coverage/tasks.py](radio_coverage/tasks.py)
   Per-pixel coverage task definitions
-- [coverage/summary.py](coverage/summary.py)
+- [radio_coverage/summary.py](radio_coverage/summary.py)
   Raster-derived usable-distance metrics
-- [coverage/palette.py](coverage/palette.py)
+- [radio_coverage/palette.py](radio_coverage/palette.py)
   Heatmap stop definitions
-- [coverage/legend.py](coverage/legend.py)
+- [radio_coverage/legend.py](radio_coverage/legend.py)
   Coverage legend support in QGIS
-- [coverage/opacity.py](coverage/opacity.py)
+- [radio_coverage/opacity.py](radio_coverage/opacity.py)
   Live opacity adjustment dialog for the latest coverage layer
-- [coverage/reporting.py](coverage/reporting.py)
+- [radio_coverage/reporting.py](radio_coverage/reporting.py)
   Coverage report output helpers
 - [reliability.py](reliability.py)
-  Formal-or-fallback availability and reliability helpers
+  Heuristic-or-fallback availability and reliability helpers
 - [report/export.py](report/export.py)
   Shared CSV, JSON, and HTML report writers
+- [report/pdf.py](report/pdf.py)
+  Qt-based PDF report writer used by Coverage Analysis
 - [report/payloads.py](report/payloads.py)
-  Pure-Python payload builders and P2P marker helpers
+  Pure-Python report payload builders
 - [report/markers.py](report/markers.py)
   TX/RX marker output helpers
 - [elevation.py](elevation.py)
@@ -153,9 +163,9 @@ The plugin is organized around QGIS Processing algorithms exposed by a custom pr
 - [p2p/compute.py](p2p/compute.py)
   P2P ITM and link-budget computation
 - [p2p/params.py](p2p/params.py)
-  P2P parameter definitions and defaults
+  P2P parameter registration, defaults, and result reporting
 - [p2p/analysis_params.py](p2p/analysis_params.py)
-  P2P algorithm parameter registration
+  P2P analysis parameter dataclass
 - [p2p/outputs.py](p2p/outputs.py)
   P2P vector output helpers
 - [p2p/outputs_internal.py](p2p/outputs_internal.py)
@@ -171,21 +181,21 @@ The plugin is organized around QGIS Processing algorithms exposed by a custom pr
 - [p2p/report_display.py](p2p/report_display.py)
   P2P report display in QGIS
 - [batch/analysis_params.py](batch/analysis_params.py)
-  Batch algorithm parameter registration
+  Batch analysis parameter dataclass
 - [batch/params.py](batch/params.py)
-  Batch parameter definitions and defaults
+  Batch parameter registration and defaults
 - [batch/outputs.py](batch/outputs.py)
   Batch output helpers
 - [batch/writer.py](batch/writer.py)
-  Batch CSV/layer writer
+  Batch CSV/JSON/layer writer
 - [comparison/add_params.py](comparison/add_params.py)
   Comparison algorithm parameter registration
 - [comparison/params.py](comparison/params.py)
-  Comparison parameter definitions and defaults
+  Comparison parameter dataclass, constants, and panel-parameter extraction
 - [comparison/panel.py](comparison/panel.py)
   Single-panel comparison computation
 - [comparison/outputs.py](comparison/outputs.py)
-  Comparison output helpers (vector + raster)
+  Comparison raster/styling and HTML report helpers
 - [comparison/reporting.py](comparison/reporting.py)
   Comparison report output helpers
 
@@ -245,8 +255,10 @@ In addition to Processing algorithms, the plugin exposes post-run helper actions
   Launches the coverage comparison algorithm dialog
 - `Batch P2P Analysis`
   Launches the batch P2P algorithm dialog
+- `Preview Antenna Pattern`
+  Opens the standalone polar-plot preview dialog for antenna pattern CSV files
 - `Clear DEM Cache`
-  Removes stale downloaded DEM and WorldCover tiles from the local cache
+  Removes cached DEM and WorldCover tiles from the local cache
 
 ## Point-to-Point Analysis
 
@@ -292,6 +304,9 @@ Point-to-point reports carry reliability and clutter fields:
 - `total_path_loss_db`
 - `bel_rx_db`
 
+`availability_method` is `heuristic_availability` when the heuristic estimate is
+available and `fallback_margin` otherwise. Neither is an ITU-R P.530 calculation.
+
 ### P2P Parameters
 
 #### Main propagation inputs
@@ -312,7 +327,7 @@ Point-to-point reports carry reliability and clutter fields:
 - cable loss
 - RX sensitivity
 - Earth radius factor (`k`) preset — also sets surface refractivity `N0`
-- Decouple `N0` from k-factor preset (boolean; restores Fresnel-display-only `k`)
+- Decouple `N0` from k-factor preset (boolean; leaves `N0` independent of the preset; `k` still feeds ITM)
 
 #### Advanced inputs
 
@@ -361,13 +376,15 @@ the valid `[250, 400]` N-unit band; the standard preset is pinned to
 `DEFAULT_N0` so existing default-preset runs are unaffected. When a preset
 overrides the user's `N0`, the algorithm pushes a feedback note stating the new
 value and how to opt out. The coupling is applied in the P2P and Batch
-algorithm readers (`algorithm/p2p.py`, `algorithm/batch.py`).
+algorithm readers (`algorithm/p2p.py`, `algorithm/batch.py`). Independently of
+this coupling, the preset's `k` is forwarded to the ITM smooth-earth diffraction
+calculation; decoupling removes only the `N0` override.
 
-Keeping `N0` independent of `k` (the pre-v2.0.0 behavior):
+Keeping `N0` independent of the k-factor preset (the pre-v2.0.0 behavior for `N0`):
 
-- enable the **Decouple N0 from k-factor preset** checkbox — the preset then
-  affects only the Fresnel/earth-bulge display and `N0` is taken from the field
-  as entered; or
+- enable the **Decouple N0 from k-factor preset** checkbox — `N0` is taken from
+  the field as entered, while the preset still sets `k` (which continues to feed
+  the ITM smooth-earth diffraction calculation and the Fresnel display); or
 - choose the **Custom** preset, which uses the numeric `K_FACTOR` and likewise
   leaves `N0` under direct user control.
 
@@ -382,11 +399,11 @@ Backward compatibility:
 
 ### How `k` and the Preset Affect Each Analysis
 
-The Earth-radius factor `k` drives the Fresnel and earth-bulge visualization in
-point-to-point analysis. Since v2.0.0 the **preset** additionally sets `N0`,
-which feeds the ITM propagation calculation in **both P2P and Batch**. Coverage
-analysis exposes neither the preset nor `k` (it sets `N0` directly), so coverage
-behavior is unchanged.
+The Earth-radius factor `k` shapes the Fresnel and earth-bulge visualization and
+is passed to the ITM smooth-earth diffraction calculation in P2P and Batch. Since
+v2.0.0 the **preset** additionally sets `N0`, which also feeds the ITM
+propagation calculation. Coverage analysis exposes neither the preset nor `k`
+(it sets `N0` directly).
 
 ## Coverage Analysis
 
@@ -400,27 +417,30 @@ behavior is unchanged.
 2. Treat `Max analysis distance (km)` as the outer computation envelope.
 3. Download and prepare a DEM covering that envelope.
 4. Build a dense elevation grid.
-5. Call `compute_coverage()` in [coverage/engine.py](coverage/engine.py).
+5. Call `compute_coverage()` in [radio_coverage/engine.py](radio_coverage/engine.py).
 6. Write the result to a GeoTIFF.
 7. Apply a heatmap renderer and opacity setting.
 8. Add the raster and legend to the map.
 9. Compute raster-derived range metrics from cells above sensitivity.
-10. Optionally write `CSV`, `JSON`, and `HTML` report files from the computed summary values.
+10. Optionally write `CSV`, `JSON`, `HTML`, and `PDF` report files from the computed summary values.
 
-Coverage reports now also include reliability guidance and clutter loss breakdown:
+Coverage reports include reliability fields and clutter/path-loss results:
 
 - `fade_margin_class`
 - `availability_method`
-- `availability_estimate_pct` when the formal path is used
+- `availability_estimate_pct` when the heuristic estimate is available
 - `reliability_summary`
-- `clutter_source`
-- `clutter_method`
-- `clutter_percentile`
-- `clutter_tx_db`
-- `clutter_rx_db`
 - `itm_loss_db` (grid-wide mean over valid pixels)
-- `total_path_loss_db` (grid-wide mean over valid pixels)
-- `bel_rx_db`
+- `total_path_loss_db` (grid-wide mean over valid pixels; includes clutter and BEL when enabled)
+- `clutter_tx_db` (TX-terminal loss at the transmitter location)
+- `clutter_rx_db` (grid-wide mean RX-terminal clutter loss over valid pixels)
+- `bel_rx_db` (grid-wide mean)
+- coverage statistics (`valid_pixel_count`, `pixel_count`, min/max/mean received power, `pct_above_sensitivity`, usable distances)
+
+The report's `inputs` section echoes the clutter settings (`clutter_model`,
+`clutter_source`, `clutter_percentile`, `street_width_m`, BEL settings);
+`clutter_method` and `tx_cch_m`/`rx_cch_m` are P2P-report fields, not
+coverage-report fields.
 
 ### Max Analysis Distance vs Actual Coverage
 
@@ -489,7 +509,7 @@ Tradeoff:
 
 ### Coverage Engine Details
 
-`coverage/engine.py` is responsible for per-pixel propagation computation.
+`radio_coverage/engine.py` is responsible for per-pixel propagation computation.
 
 Key behaviors:
 
@@ -563,6 +583,9 @@ Three clutter modes are available:
 - **Off** — no terminal clutter correction.
 - **Simple clutter correction** — flat per-category losses (legacy behaviour).
 - **Advanced clutter correction** — ITU-R P.833-9 §2.1 Am vegetation model for vegetation categories; ITU-R P.2108 site-general clutter loss for built and rural categories. Uses antenna height and frequency. If the antenna is at or above the canopy/clutter height, the model gates the loss to zero for that terminal.
+
+Building entry loss (P.2109) is controlled independently of the clutter mode by
+`BEL_ENABLED`; it can be used with simple, advanced, or off clutter.
 
 Key helpers:
 
@@ -644,7 +667,7 @@ API: `clutter_loss_p2108_terrestrial_stat(d_km, f_ghz, p=50.0)` returns loss in 
 - **Elevation-angle term** `L_e = 0.212·|θ|` adds loss proportional to elevation at the building façade (default 0° = horizontal incidence).
 - **No floor-penetration term** — P.2109 does not model floor penetration; this was a v1 design error.
 - Uses `F⁻¹` (regular inverse normal CDF), opposite sign convention to P.2108's `Q⁻¹`.
-- Applied to RX terminal only when `BEL_ENABLED=True`.
+- Applied to RX terminal only when `BEL_ENABLED=True`, independently of the clutter mode.
 
 API: `building_entry_loss(f_ghz, building_type, theta_deg=0.0, p=50.0)` returns loss in dB.
 
@@ -751,7 +774,7 @@ Advanced mode splits `rural` into `open_rural` (classes 30, 40) and `dense_rural
 
 ### Clutter Reporting
 
-Both P2P and coverage reports expose clutter loss breakdown:
+P2P reports expose the clutter loss breakdown:
 
 - `clutter_source`: a descriptive label produced by `clutter_source_label()` rather than a raw file path.
 - `clutter_method`: which clutter sub-model fired (e.g. `"§3.1/§3.1+§3.2"` or `"p833/none"`).
@@ -760,25 +783,35 @@ Both P2P and coverage reports expose clutter loss breakdown:
 - `clutter_rx_db`: RX terminal clutter loss (dB).
 - `tx_cch_m`: effective canopy/clutter height used at TX (m). Always 0.0 in simple mode.
 - `rx_cch_m`: effective canopy/clutter height used at RX (m). Always 0.0 in simple mode.
-- `total_path_loss_db`: `itm_loss_db + clutter_tx_db + clutter_rx_db` (clutter only, no BEL).
+- `total_path_loss_db`: `itm_loss_db + clutter_tx_db + clutter_rx_db + bel_rx_db` (BEL included when enabled).
 - `bel_rx_db`: RX building entry loss from P.2109-2 (0.0 when BEL not enabled).
-- `total_with_bel_db`: `total_path_loss_db + bel_rx_db` (clutter + BEL).
 
-For coverage reports, `itm_loss_db` and `total_path_loss_db` are grid-wide means over valid pixels, `clutter_tx_db` is the TX terminal loss at the transmitter location, and `clutter_rx_db` is derived as `clutter_total_mean - clutter_tx_db`.
+Coverage reports include the clutter inputs (`clutter_model`, `clutter_source`,
+`clutter_percentile`, `street_width_m`, BEL settings) and results
+(`clutter_tx_db`, `clutter_rx_db`, `total_path_loss_db`, `bel_rx_db`). For
+coverage, `itm_loss_db` and `total_path_loss_db` are grid-wide means over valid
+pixels, `clutter_tx_db` is the TX terminal loss at the transmitter location, and
+`clutter_rx_db` is the grid-wide mean RX-terminal clutter loss over valid pixels.
+`clutter_method` and `tx_cch_m`/`rx_cch_m` are P2P-report fields, not
+coverage-report fields. `total_with_bel_db` is a field of the internal
+`TerminalClutterLosses` dataclass (and feeds batch totals), not a separate JSON
+report field.
 
 For P2P reports, clutter losses are computed per terminal using `compute_terminal_clutter_losses()` and included directly.
 
 ### Output Persistence
 
-Coverage analysis writes a persistent TX marker layer ("Coverage TX") to the user's
-NoWires data directory, alongside the coverage raster. Both layers stay in the map
-project between QGIS sessions. The marker shapefile is written to
-`NoWires-<user>/coverage_prx/tx_marker.shp`. P2P outputs are similarly written to
-`NoWires-<user>/p2p_outputs/` and remain available across sessions.
+When the project is saved, default NoWires outputs are written under the project
+directory (`<project_dir>/nowires_coverage_prx/`,
+`<project_dir>/nowires_p2p_outputs/`, and equivalents) so they remain available
+across sessions. For an unsaved project the fallback is a persistent system temp
+directory (`nowires_<name>-*`; on macOS under the NoWires user temp directory).
+The coverage TX marker layer ("Coverage TX") is written as a GeoPackage,
+`tx_marker.gpkg`, in that coverage output directory.
 
 ### Multiprocessing Note
 
-- All three desktop platforms (Linux, macOS, Windows) use a `ProcessPoolExecutor` worker pool with shared memory by default. The decision is gated by `coverage_pool.should_use_multiprocessing()`, which consults a platform-specific *validating* helper:
+- All three desktop platforms (Linux, macOS, Windows) use a `ProcessPoolExecutor` worker pool with shared memory by default. The decision is gated by `radio_coverage.pool.should_use_multiprocessing()`, which consults a platform-specific *validating* helper:
   - **Linux**: assumed to work; no further checks.
   - **macOS**: `macos_compat.find_macos_python_executable()` searches for a real Python interpreter (the QGIS launcher binary at `sys.executable` cannot be used because spawning it relaunches the QGIS GUI), then validates each candidate by actually launching it with `PYTHONHOME=sys.prefix`. The bundled QGIS-on-macOS `python3.12` has its `sys.prefix` baked to a CI builder path that doesn't exist on user machines; setting `PYTHONHOME` in the parent env lets spawned workers find the QGIS-bundled stdlib.
   - **Windows**: `windows_compat.find_windows_python_executable()` mirrors the macOS helper. It prefers `pythonw.exe` over `python.exe` (so each spawned worker doesn't pop a stray cmd window) and probes common bundle layouts (`<qgis>/pythonw.exe`, `<qgis>/../apps/Python3X/pythonw.exe`, `<qgis>/bin/pythonw.exe`, etc.).
@@ -787,7 +820,7 @@ project between QGIS sessions. The marker shapefile is written to
 - The `NOWIRES_MAX_WORKERS` env var caps worker count (default `min(os.cpu_count(), 16)`).
 - The `NOWIRES_WINDOWS_MP=1` env-var opt-in present in v1.5.3 is **removed in v1.5.5**; the new validating helper is the gate.
 - No cross-process cancel signal is used. Cancellation flows from the main thread breaking out of `pool.map` between batches; in-flight batches finish naturally (~64 tasks × ~5 ms ≈ 320 ms worst-case wait at default chunk size). Earlier attempts to share a cancel signal via `multiprocessing.Event()` and `multiprocessing.Manager().Event()` both broke on macOS QGIS under spawn-mode pickling.
-- The functions handed to `ProcessPoolExecutor` (`_init_cov_pool` as `initializer`, `_itm_worker_batch` as the `pool.map` callable) are resolved by a **function-local** `from NoWires.radio_coverage.pool import _init_cov_pool, _itm_worker_batch` inside `execute_coverage_tasks`, not by a module-scope import in `coverage/_executor.py`. Reason: `pickle` verifies a function reference by `getattr(sys.modules[fn.__module__], fn.__qualname__) is fn`. A module-scope import freezes the reference to whichever function object existed the *first* time `coverage/_executor.py` loaded; if `NoWires.coverage_pool` is later replaced in `sys.modules` (QGIS plugin reload, the "Plugin Reloader" plugin, any `importlib.reload` of just that file) the cached reference diverges from the current module's attribute and pickle raises `PicklingError: ... it's not the same object as NoWires.coverage_pool._init_cov_pool`. The bug was latent on Windows through v1.5.4 because `should_use_multiprocessing()` returned False on most installs; v1.5.5's `pythonw.exe` detection made the gate succeed and exposed it. Fixed in v1.5.6 — see `tests/test_coverage_executor_reload_pickle.py` for the regression guard.
+- The functions handed to `ProcessPoolExecutor` (`_init_cov_pool` as `initializer`, `_itm_worker_batch` as the `pool.map` callable) are resolved by a **function-local** `from NoWires.radio_coverage.pool import _init_cov_pool, _itm_worker_batch` inside `execute_coverage_tasks`, not by a module-scope import in `radio_coverage/_executor.py`. Reason: `pickle` verifies a function reference by `getattr(sys.modules[fn.__module__], fn.__qualname__) is fn`. A module-scope import freezes the reference to whichever function object existed the *first* time `radio_coverage/_executor.py` loaded; if `NoWires.radio_coverage.pool` is later replaced in `sys.modules` (QGIS plugin reload, the "Plugin Reloader" plugin, any `importlib.reload` of just that file) the cached reference diverges from the current module's attribute and pickle raises `PicklingError: ... it's not the same object as NoWires.radio_coverage.pool._init_cov_pool`. The bug was latent on Windows through v1.5.4 because `should_use_multiprocessing()` returned False on most installs; v1.5.5's `pythonw.exe` detection made the gate succeed and exposed it. Fixed in v1.5.6 — see `tests/test_coverage_executor_reload_pickle.py` for the regression guard.
 - When the multiprocessing branch raises, the fallback path calls `feedback.pushWarning("Multiprocessing unavailable ({}: {}), ...".format(type(exc).__name__, exc))` so the exception type and message surface in the QGIS Processing log panel. Earlier versions only logged via Python `logger.warning` and then `feedback.pushInfo("Multiprocessing unavailable, ...")` with no exception details; on GUI-subsystem QGIS builds (Windows `pythonw.exe`-bundled, some macOS configurations) the `logger.warning` `StreamHandler` can have `stream=None` and silently drop the diagnostic, leaving the user with an opaque "unavailable" message and no trail back to the underlying cause.
 
 Raster positioning details:
@@ -800,34 +833,34 @@ Raster positioning details:
 
 The coverage support code is split by responsibility:
 
-- `coverage/compute.py`
+- `radio_coverage/compute.py`
   Hosts the shared propagation-side helper used by coverage calculations
-- `coverage/palette.py`
+- `radio_coverage/palette.py`
   Heatmap stop definitions
-- `coverage/engine.py`
+- `radio_coverage/engine.py`
   Owns the grid walk, raster assembly, multiprocessing decisions, and integration logic
-- `coverage/analysis_params.py`
-  Coverage algorithm parameter registration
-- `coverage/params.py`
-  Coverage parameter definitions and defaults
-- `coverage/pool.py`
+- `radio_coverage/analysis_params.py`
+  Coverage analysis parameter dataclass
+- `radio_coverage/params.py`
+  Coverage parameter registration, extraction, and defaults
+- `radio_coverage/pool.py`
   Coverage multiprocessing pool and shared-memory management
-- `coverage/tasks.py`
+- `radio_coverage/tasks.py`
   Per-pixel coverage task definitions
-- `coverage/summary.py`
+- `radio_coverage/summary.py`
   Raster-derived usable-distance metrics
-- `coverage/legend.py`
+- `radio_coverage/legend.py`
   Coverage legend support in QGIS; `show_coverage_legend()` constructs a
   `QFrame`, which **must** run on the main thread. With ALLOW_THREADING
   enabled (Coverage / Batch / Comparison), the algorithm stashes the
   legend's `rx_sens` during `processAlgorithm` and shows it in
   `postProcessAlgorithm` (main-thread-guaranteed by the Processing
   framework).
-- `coverage/opacity.py`
+- `radio_coverage/opacity.py`
   Live opacity adjustment dialog
-- `coverage/reporting.py`
+- `radio_coverage/reporting.py`
   Coverage report output helpers
-- `coverage/dem_validate.py`
+- `radio_coverage/dem_validate.py`
   Small helper that warns when the downloaded DEM doesn't fully cover the
   requested analysis bounds. Split out so `algorithm/coverage.py` stays
   within the 300-line cap.
@@ -872,7 +905,7 @@ Implementation detail:
 The coverage raster uses:
 
 - a `QgsColorRampShader` with `Discrete` color ramp type
-- palette stops from `coverage/palette.py`
+- palette stops from `radio_coverage/palette.py`
 - a ceiling entry at `+100 dBm` (same color as Very Strong) so the `Discrete` shader covers all values up to +100 dBm
 - layer opacity driven by a custom Processing slider wrapper
 - a live plugin menu action for post-run coverage opacity adjustment
@@ -909,7 +942,7 @@ This benchmark is intended for local performance comparison and regression spott
 
 ### Coverage Summary
 
-`coverage/summary.py` derives:
+`radio_coverage/summary.py` derives:
 
 - usable cell count
 - minimum usable distance
@@ -926,24 +959,25 @@ These metrics are based on raster cells at or above `RX sensitivity`.
 
 ### Comparison Flow
 
-1. Read shared DEM and TX point from Panel A.
+1. Read both panel TX points, validate that they are co-located and have matching radius/grid size, and download one shared DEM for the analysis bounds.
 2. Run Panel A coverage with Panel A parameters.
 3. Run Panel B coverage with Panel B parameters (same DEM, potentially different frequency, power, heights, etc.).
 4. Compute a pixel-wise delta raster: `delta = loss_A - loss_B` (positive values mean Panel A has higher loss).
-5. Apply diverging red–blue symbology to the delta raster.
-6. Add layers and write optional reports.
+5. Apply the selected delta styling (`diverging` or `threshold`) to the delta raster.
+6. Add the Panel A, Panel B, and delta raster layers and write the optional HTML report.
 
 ### Comparison Parameters
 
 All coverage parameters are available for each panel, plus:
 - Panel A and Panel B have independent radio and antenna settings.
-- A shared TX point and DEM are used for both panels.
+- The two panel TX points must be co-located (validated); the panels share one DEM.
+- Panel radii must match, and grid sizes must match.
 
 ### Comparison Outputs
 
-- Delta raster (Panel A – Panel B path loss in dB)
-- Dual-panel statistics report (CSV/JSON/HTML)
-- Individual panel rasters are not loaded; only the delta and summary are shown
+- Panel A and Panel B coverage rasters, plus a delta raster (Panel A – Panel B path loss in dB); all three are loaded with styling
+- Panel statistics and delta summary in the optional HTML report
+- Coverage Comparison currently exposes only the HTML report; there are no CSV or JSON report outputs for this algorithm
 
 ## Batch P2P Analysis
 
@@ -1033,7 +1067,8 @@ In P2P and Batch, a non-Custom Earth-radius-factor preset overrides this field
 via the `K_FACTOR_PRESET_N0` coupling table (see *Earth Radius Factor
 Handling*), unless the **Decouple N0 from k-factor preset** checkbox is enabled
 or the Custom preset is selected. Coverage uses the entered `N0` directly (no
-preset).
+preset). Decoupling affects only `N0`; the selected `k` is still forwarded to
+the ITM smooth-earth diffraction calculation.
 
 ### `epsilon`
 
@@ -1067,7 +1102,7 @@ Location percentile for P.2108-1 §3.2 statistical clutter loss and P.2109-2 bui
 - Lower percentile → lower loss (loss not exceeded for that percentage of locations)
 - Same knob controls both §3.2 and BEL
 
-### Street Width (`STREET_WIDTH_M`)
+### Street Width (`STREET_WIDTH`)
 
 Street width parameter for P.2108-1 §3.1 height-gain terminal correction.
 
@@ -1082,6 +1117,7 @@ Boolean toggle for P.2109-2 building entry loss.
 - Default: `False`
 - When enabled, building entry loss is computed for the RX terminal and added to the path budget
 - TX terminal BEL is always 0.0 (outdoor transmitter assumption)
+- Independent of the selected clutter mode (works with Off, Simple, or Advanced)
 - Available in P2P, coverage, batch, and comparison workflows
 
 ### BEL Building Type (`BEL_BUILDING_TYPE`)
@@ -1180,6 +1216,8 @@ For GitHub upload and maintenance, the repository also includes:
 
 - [README.md](README.md)
 - [USERS-GUIDE.md](USERS-GUIDE.md)
+- [Technical_Documentation.md](Technical_Documentation.md)
+- [ROADMAP.md](ROADMAP.md)
 - [CONTRIBUTING.md](CONTRIBUTING.md)
 - [CHANGELOG.md](CHANGELOG.md)
 - [NOTICE.md](NOTICE.md)
