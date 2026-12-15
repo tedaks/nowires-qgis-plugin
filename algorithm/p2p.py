@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -32,17 +31,20 @@ from qgis.core import QgsProcessingException
 from NoWires.base_algorithm import NoWiresAlgorithm, install_constants
 
 logger = logging.getLogger(__name__)
-from NoWires.constants import WGS84_CRS
-from NoWires.radio import (
-    K_FACTOR_PRESETS, validate_itm_input_ranges, resolve_k_factor, resolve_n0,
-)
 from NoWires.antenna import antenna_config_from_values
+from NoWires.constants import WGS84_CRS
+from NoWires.p2p.analysis_params import P2PAnalysisParams
+from NoWires.p2p.compute import run_p2p_analysis
 from NoWires.p2p.params import (
     PARAM_CONSTANTS,
     add_p2p_params,
 )
-from NoWires.p2p.analysis_params import P2PAnalysisParams
-from NoWires.p2p.compute import run_p2p_analysis
+from NoWires.radio import (
+    K_FACTOR_PRESETS,
+    resolve_k_factor,
+    resolve_n0,
+    validate_itm_input_ranges,
+)
 from NoWires.shared_params import extract_clutter_params, extract_link_budget_params
 
 
@@ -90,8 +92,8 @@ class P2PAlgorithm(NoWiresAlgorithm):
 
         from NoWires.elevation import haversine_m
         approx_dist_m = haversine_m(tx_lat, tx_lon, rx_lat, rx_lon)
-        self._layer_tree_group_name = "NoWires — P2P {:.0f} MHz {:.1f} km".format(
-            f_mhz, approx_dist_m / 1000.0)
+        self._layer_tree_group_name = (
+            f"NoWires — P2P {f_mhz:.0f} MHz {approx_dist_m / 1000.0:.1f} km")
         polarization = self.parameterAsEnum(parameters, self.POLARIZATION, context)
         climate = self.parameterAsEnum(parameters, self.CLIMATE, context)
         time_pct = self.parameterAsDouble(parameters, self.TIME_PCT, context)
@@ -116,10 +118,9 @@ class P2PAlgorithm(NoWiresAlgorithm):
         n0 = resolve_n0(preset_index, decouple_n0, user_n0)
         if n0 != user_n0:
             feedback.pushInfo(
-                "Surface refractivity N0 set to {:.0f} N-units by the selected "
-                "k-factor preset (was {:.0f}). Enable 'Decouple N0 from k-factor "
-                "preset' or choose the Custom preset to use your own N0.".format(
-                    n0, user_n0))
+                f"Surface refractivity N0 set to {n0:.0f} N-units by the selected "
+                f"k-factor preset (was {user_n0:.0f}). Enable 'Decouple N0 from k-factor "
+                "preset' or choose the Custom preset to use your own N0.")
         epsilon = self.parameterAsDouble(parameters, self.EPSILON, context)
         sigma = self.parameterAsDouble(parameters, self.SIGMA, context)
         try:
@@ -137,7 +138,7 @@ class P2PAlgorithm(NoWiresAlgorithm):
                 epsilon=epsilon,
             )
         except ValueError as exc:
-            raise QgsProcessingException(str(exc))
+            raise QgsProcessingException(str(exc)) from exc
 
         tx_antenna_config = antenna_config_from_values(
             preset=self.parameterAsEnum(parameters, self.TX_ANTENNA_PRESET, context),

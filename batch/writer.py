@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -23,9 +22,9 @@ import os
 
 from osgeo import ogr, osr
 
-from NoWires.report.markers import ogr_driver_for_path, remove_existing_ogr_dataset
 from NoWires.batch.params import BATCH_MODE_OPTIONS
 from NoWires.processing_utils import queue_layer_for_loading
+from NoWires.report.markers import ogr_driver_for_path, remove_existing_ogr_dataset
 from NoWires.sanitizers import csv_safe, sanitize_json
 
 
@@ -36,7 +35,7 @@ def write_batch_marker_layer(path, results, feedback, mode):
     try:
         ds = driver.CreateDataSource(str(path))
         if ds is None:
-            raise RuntimeError("Failed to create dataset at {}".format(path))
+            raise RuntimeError(f"Failed to create dataset at {path}")
         srs = osr.SpatialReference()
         srs.ImportFromEPSG(4326)
         srs.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
@@ -82,7 +81,7 @@ def write_batch_marker_layer(path, results, feedback, mode):
             feat = None
     finally:
         ds = None
-    feedback.pushInfo("Wrote ranked marker layer to: {}".format(path))
+    feedback.pushInfo(f"Wrote ranked marker layer to: {path}")
 
 
 def write_batch_csv(path, results, mode):

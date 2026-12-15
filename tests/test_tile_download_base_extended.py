@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Additional edge-case tests for tile_download_base.py."""
@@ -7,6 +6,7 @@ import urllib.error
 from unittest.mock import patch
 
 import pytest
+
 import tile_download_base as tdb
 
 
@@ -286,8 +286,9 @@ def test_reply_without_content_length_header_full_download(tmp_path, monkeypatch
 def test_aoi_geometry_crosses_antimeridian():
     """AOI geometry that crosses the antimeridian should return MultiPolygon."""
     try:
-        from osgeo import ogr as _real_ogr
         from unittest.mock import MagicMock
+
+        from osgeo import ogr as _real_ogr
         if isinstance(_real_ogr, MagicMock):
             pytest.skip("osgeo.ogr is mocked by conftest")
     except ImportError:
@@ -302,8 +303,9 @@ def test_aoi_geometry_crosses_antimeridian():
 def test_rectangle_geometry_is_valid_polygon():
     """Rectangle geometry should be a valid OGR polygon."""
     try:
-        from osgeo import ogr as _real_ogr
         from unittest.mock import MagicMock
+
+        from osgeo import ogr as _real_ogr
         if isinstance(_real_ogr, MagicMock):
             pytest.skip("osgeo.ogr is mocked by conftest")
     except ImportError:
@@ -317,8 +319,9 @@ def test_rectangle_geometry_is_valid_polygon():
 def test_aoi_geometry_single_interval_returns_polygon():
     """When longitudes don't cross antimeridian, returns single Polygon."""
     try:
-        from osgeo import ogr as _real_ogr
         from unittest.mock import MagicMock
+
+        from osgeo import ogr as _real_ogr
         if isinstance(_real_ogr, MagicMock):
             pytest.skip("osgeo.ogr is mocked by conftest")
     except ImportError:

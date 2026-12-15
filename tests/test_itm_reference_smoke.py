@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -9,9 +8,9 @@ import math
 import numpy as np
 import pytest
 
-from itm import Climate, Polarization, TerrainProfile, predict_p2p
-from itm.propagation import free_space_loss, fresnel_integral, h0_function
-from itm.terrain import compute_delta_h
+from NoWires.pyitm_ng import Climate, Polarization, TerrainProfile, predict_p2p
+from NoWires.pyitm_ng.propagation import free_space_loss, fresnel_integral, h0_function
+from NoWires.pyitm_ng.terrain import compute_delta_h
 
 
 def test_free_space_loss_matches_known_1km_1ghz_value():

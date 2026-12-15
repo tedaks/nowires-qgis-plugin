@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Windows multiprocessing compatibility helpers.
@@ -71,8 +70,8 @@ def find_windows_python_executable():
     qgis_dir = os.path.dirname(os.path.abspath(sys.executable))
     py_major = sys.version_info.major
     py_minor = sys.version_info.minor
-    py_xy = "Python{}{}".format(py_major, py_minor)
-    py_x = "Python{}".format(py_major)
+    py_xy = f"Python{py_major}{py_minor}"
+    py_x = f"Python{py_major}"
     bundle_dirs = [
         qgis_dir,
         os.path.join(qgis_dir, "..", "apps", py_xy),

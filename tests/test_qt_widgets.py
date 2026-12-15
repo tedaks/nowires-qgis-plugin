@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Integration tests for matplotlib chart, legend, and antenna preview widgets."""
@@ -17,9 +16,11 @@ def _setup_matplotlib():
 
 class TestP2PChart:
     def test_show_profile_chart_basic(self, qgis_app, monkeypatch):
-        from NoWires.p2p.chart import show_profile_chart
         from unittest.mock import MagicMock
+
         from qgis.PyQt.QtWidgets import QMainWindow
+
+        from NoWires.p2p.chart import show_profile_chart
 
         main_win = QMainWindow()
         mock_iface = MagicMock()
@@ -52,8 +53,9 @@ class TestP2PChart:
             pytest.fail(f"show_profile_chart raised: {e}")
 
     def test_show_profile_chart_headless_no_iface(self, qgis_app, monkeypatch):
-        from NoWires.p2p.chart import show_profile_chart
         from unittest.mock import MagicMock
+
+        from NoWires.p2p.chart import show_profile_chart
 
         if "qgis.utils" in __import__("sys").modules:
             monkeypatch.delattr("qgis.utils", "iface", raising=False)
@@ -98,6 +100,7 @@ class TestChartHelpers:
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
+
         from NoWires.p2p.chart_helpers import add_obstruction_annotations
 
         fig, ax = plt.subplots()
@@ -115,6 +118,7 @@ class TestChartHelpers:
 class TestCoverageLegend:
     def test_legend_widget_creation(self, qgis_app):
         from qgis.PyQt.QtWidgets import QWidget
+
         from NoWires.radio_coverage.legend import CoverageLegendWidget
 
         parent = QWidget()
@@ -128,6 +132,7 @@ class TestCoverageLegend:
 
     def test_show_coverage_legend(self, qgis_app):
         from qgis.PyQt.QtWidgets import QWidget
+
         from NoWires.radio_coverage.legend import show_coverage_legend
 
         parent = QWidget()

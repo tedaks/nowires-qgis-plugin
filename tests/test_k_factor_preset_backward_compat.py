@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -19,7 +18,7 @@ PLUGIN_DIR = os.path.join(os.path.dirname(__file__), "..")
 
 
 def _source(name):
-    with open(os.path.join(PLUGIN_DIR, name), "r", encoding="utf-8") as f:
+    with open(os.path.join(PLUGIN_DIR, name), encoding="utf-8") as f:
         return f.read()
 
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Regression test: P2P algorithm must fail-fast on out-of-range climate zone."""
@@ -6,7 +5,7 @@
 
 import pytest
 
-from NoWires.radio import validate_itm_input_ranges, ITM_MIN_CLIMATE, ITM_MAX_CLIMATE
+from NoWires.radio import ITM_MAX_CLIMATE, ITM_MIN_CLIMATE, validate_itm_input_ranges
 
 
 class TestP2PClimateRangeCheck:
@@ -63,9 +62,9 @@ class TestP2PClimateRangeCheck:
 
     def test_p2p_algorithm_calls_validate_with_climate(self):
         import pathlib
-        source = (pathlib.Path(__file__).parent.parent / "algorithm/p2p.py").read_text(encoding="utf-8")
+        source = (pathlib.Path(__file__).parent.parent
+                  / "algorithm/p2p.py").read_text(encoding="utf-8")
         assert "climate=climate" in source
         assert "QgsProcessingException" in source
-
 
 

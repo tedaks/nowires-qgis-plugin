@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -54,7 +53,7 @@ class TestGdalStableApiUsage:
         source = (_ROOT / "tile_merge.py").read_text()
         for kw in ("cutlineDSName", "cropToCutline", "dstNodata",
                    "srcSRS", "dstSRS", "format"):
-            assert kw in source, "Missing stable Warp kwarg: {}".format(kw)
+            assert kw in source, f"Missing stable Warp kwarg: {kw}"
 
 class TestOgrStableApiUsage:
     """Source-scanning contract: verify OGR vector output uses stable APIs."""

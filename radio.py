@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -16,9 +15,9 @@
 
 ITM (Irregular Terrain Model) bridge and signal level definitions.
 
-Provides ITM calculations via the bundled itm package (from tedaks/pyitm)
+Provides ITM calculations via the bundled pyitm_ng package (from tedaks/pyitm)
 and signal strength thresholds/colors for P2P link analysis.
-The itm package is bundled directly inside this plugin — no external
+The pyitm_ng package is bundled directly inside this plugin — no external
 pip install is required.
 
 Fresnel zone and earth-bulge functions live in the sibling fresnel module.
@@ -36,19 +35,22 @@ from dataclasses import dataclass
 
 import numpy as np
 
+# --- Signal Level Definitions ---
+from NoWires.constants import SIGNAL_LEVELS
 from NoWires.defaults import (
-    DEFAULT_EPSILON, DEFAULT_FREQ_MHZ, DEFAULT_N0, DEFAULT_SIGMA,
+    DEFAULT_EPSILON,
+    DEFAULT_FREQ_MHZ,
+    DEFAULT_N0,
+    DEFAULT_SIGMA,
 )
 
 # Re-exported for backward compatibility (split out under the 300-line gate).
 from NoWires.k_factor_presets import (  # noqa: F401
-    K_FACTOR_PRESETS, K_FACTOR_PRESET_N0, resolve_k_factor, resolve_n0,
+    K_FACTOR_PRESET_N0,
+    K_FACTOR_PRESETS,
+    resolve_k_factor,
+    resolve_n0,
 )
-
-
-# --- Signal Level Definitions ---
-
-from NoWires.constants import SIGNAL_LEVELS
 
 THRESHOLDS = np.array([t for t, _, _ in SIGNAL_LEVELS], dtype=np.float64)
 COLORS = np.array(
@@ -91,8 +93,10 @@ def validate_itm_input_ranges(
 ) -> None:
     """Validate user inputs against the bundled ITM model's hard limits."""
     checks: list[tuple[str, float, float, float, str]] = [
-        ("TX antenna height", tx_height_m, ITM_MIN_TERMINAL_HEIGHT_M, ITM_MAX_TERMINAL_HEIGHT_M, "m"),
-        ("RX antenna height", rx_height_m, ITM_MIN_TERMINAL_HEIGHT_M, ITM_MAX_TERMINAL_HEIGHT_M, "m"),
+        ("TX antenna height", tx_height_m, ITM_MIN_TERMINAL_HEIGHT_M,
+         ITM_MAX_TERMINAL_HEIGHT_M, "m"),
+        ("RX antenna height", rx_height_m, ITM_MIN_TERMINAL_HEIGHT_M,
+         ITM_MAX_TERMINAL_HEIGHT_M, "m"),
         ("Frequency", frequency_mhz, ITM_MIN_FREQUENCY_MHZ, ITM_MAX_FREQUENCY_MHZ, "MHz"),
         ("Surface refractivity N0", surface_refractivity_n0, ITM_MIN_N0, ITM_MAX_N0, "N-units"),
         ("Climate zone", float(climate), float(ITM_MIN_CLIMATE), float(ITM_MAX_CLIMATE), ""),
@@ -102,20 +106,19 @@ def validate_itm_input_ranges(
     if location_pct is not None:
         checks.append(("Location percentage", location_pct, ITM_MIN_PERCENT, ITM_MAX_PERCENT, "%"))
     if situation_pct is not None:
-        checks.append(("Situation percentage", situation_pct, ITM_MIN_PERCENT, ITM_MAX_PERCENT, "%"))
+        checks.append(("Situation percentage", situation_pct,
+                       ITM_MIN_PERCENT, ITM_MAX_PERCENT, "%"))
     if k_factor is not None:
         checks.append(("K-factor", k_factor, ITM_MIN_K_FACTOR, ITM_MAX_K_FACTOR, ""))
     if epsilon is not None:
         checks.append(("Earth permittivity epsilon", epsilon, ITM_MIN_EPSILON, 1e6, ""))
     for label, value, min_value, max_value, unit in checks:
         if value < min_value or value > max_value:
-            raise ValueError("{} must be between {} and {} {}.".format(label, min_value, max_value, unit))
+            raise ValueError(f"{label} must be between {min_value} and {max_value} {unit}.")
 
     if earth_conductivity_sigma < ITM_MIN_SIGMA:
         raise ValueError(
-            "Earth conductivity sigma must be at least {} S/m.".format(
-                ITM_MIN_SIGMA
-            )
+            f"Earth conductivity sigma must be at least {ITM_MIN_SIGMA} S/m."
         )
 
 
@@ -142,8 +145,8 @@ class ITMResult:
 
 
 def _get_itm():
-    """Import from the bundled itm package (tedaks/pyitm)."""
-    from NoWires.itm import Climate, Polarization, TerrainProfile, predict_p2p
+    """Import from the bundled pyitm_ng package (tedaks/pyitm)."""
+    from NoWires.pyitm_ng import Climate, Polarization, TerrainProfile, predict_p2p
 
     return Climate, Polarization, TerrainProfile, predict_p2p
 
@@ -172,7 +175,7 @@ def itm_p2p_loss(
 ) -> ITMResult:
     """Compute ITM point-to-point basic transmission loss.
 
-    Uses the bundled itm package from tedaks/pyitm.
+    Uses the bundled pyitm_ng package from tedaks/pyitm.
 
     Args:
         h_tx__meter: TX antenna height above ground (m).
@@ -194,11 +197,10 @@ def itm_p2p_loss(
     """
     Climate, Polarization, TerrainProfile, predict_p2p = _get_itm()
 
-    terrain = TerrainProfile.from_pfl(profile)
-    climate_enum = Climate(int(climate) + 1)
-    pol_enum = Polarization(int(polarization))
-
     try:
+        terrain = TerrainProfile.from_pfl(profile)
+        climate_enum = Climate(int(climate) + 1)
+        pol_enum = Polarization(int(polarization))
         result = predict_p2p(
             h_tx__meter=h_tx__meter,
             h_rx__meter=h_rx__meter,
@@ -216,7 +218,7 @@ def itm_p2p_loss(
             k_factor=k_factor,
             return_intermediate=True,
         )
-    except (ValueError, RuntimeError) as exc:
+    except (ValueError, RuntimeError, TypeError, ZeroDivisionError) as exc:
         logger.warning("ITM call failed: %s", exc, exc_info=True)
         return ITMResult(loss_db=float('nan'), mode=-1, warnings=1, failed=True)
 
@@ -251,5 +253,3 @@ def itm_p2p_loss(
         )
 
     return ITMResult(loss_db=result.A__db, mode=mode, warnings=warnings_val)
-
-

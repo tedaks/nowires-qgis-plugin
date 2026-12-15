@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Extended tests for coverage_pool — apply_batch_results, log_coverage_failures,
@@ -15,16 +14,16 @@ import pytest
 
 from NoWires.radio_coverage.pool import (
     _CoverageTask,
+    _ensure_path,
+    _final_cov_pool,
+    _interpolate_nan_elevations,
+    _itm_worker,
+    _itm_worker_batch,
+    _make_shared_grid,
+    _release_shared_memory,
     apply_batch_results,
     log_coverage_failures,
     should_use_multiprocessing,
-    _ensure_path,
-    _interpolate_nan_elevations,
-    _make_shared_grid,
-    _release_shared_memory,
-    _itm_worker,
-    _itm_worker_batch,
-    _final_cov_pool,
 )
 from NoWires.radio_coverage.result_dispatch import WorkerError
 
@@ -62,7 +61,8 @@ class TestShouldUseMultiprocessing:
 
     def test_darwin_returns_true_when_python_exe_found(self):
         with patch.object(sys, "platform", "darwin"), \
-             patch("NoWires.radio_coverage.pool.find_macos_python_executable", return_value="/usr/bin/python3"):
+             patch("NoWires.radio_coverage.pool.find_macos_python_executable",
+                   return_value="/usr/bin/python3"):
             result = should_use_multiprocessing(os_name="posix")
             assert result is True
 

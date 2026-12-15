@@ -1,5 +1,4 @@
 # tests/test_del_exception_guards.py
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Regression tests: __del__ exception guards for ElevationGrid and SharedDEMGrid."""
@@ -13,9 +12,10 @@ def test_elevation_grid_del_without_init(monkeypatch):
     obj = ElevationGrid.__new__(ElevationGrid)
     try:
         obj.__del__()
-    except (TypeError, AttributeError):
+    except (TypeError, AttributeError) as exc:
         # self.data does not exist — this is the bug
-        assert False, "ElevationGrid.__del__ must not raise on uninitialized instance"
+        raise AssertionError(
+            "ElevationGrid.__del__ must not raise on uninitialized instance") from exc
 
 
 def test_elevation_grid_del_after_shutdown(monkeypatch):
@@ -34,5 +34,6 @@ def test_shared_dem_del_without_init():
     obj = SharedDEMGrid.__new__(SharedDEMGrid)
     try:
         obj.__del__()
-    except AttributeError:
-        assert False, "SharedDEMGrid.__del__ must catch AttributeError, not just TypeError"
+    except AttributeError as exc:
+        raise AssertionError(
+            "SharedDEMGrid.__del__ must catch AttributeError, not just TypeError") from exc

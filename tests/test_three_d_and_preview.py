@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Tests for three_d.py (open_nowires_3d_view and helpers) and
@@ -10,6 +9,7 @@ function. The terrain-scene entry point is ``open_nowires_3d_view``
 layers.
 """
 
+import contextlib
 import csv
 import os
 
@@ -46,11 +46,9 @@ class TestThreeDTerrainScene:
             from unittest.mock import MagicMock
             iface = MagicMock()
 
-        try:
+        with contextlib.suppress(Exception):
             result = open_nowires_3d_view(iface)
             assert result is not None or result is None
-        except Exception:
-            pass
 
 
 class TestAntennaPatternPreviewDialog:

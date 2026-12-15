@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -11,7 +10,6 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
-
 
 _dd = None
 _tile_base = None
@@ -43,7 +41,7 @@ def _import_dem_downloader():
     sys.modules["NoWires"] = no_wires_pkg
     _tile_base = importlib.import_module("tile_download_base")
     sys.modules["NoWires.tile_download_base"] = _tile_base
-    setattr(no_wires_pkg, "tile_download_base", _tile_base)
+    no_wires_pkg.tile_download_base = _tile_base
     if "tile_download_base" not in sys.modules:
         sys.modules["tile_download_base"] = _tile_base
     _gdal_mock = MagicMock()
@@ -52,7 +50,7 @@ def _import_dem_downloader():
     sys.modules.setdefault("osgeo.ogr", MagicMock())
     sys.modules.setdefault("osgeo.osr", MagicMock())
     _dd = importlib.import_module("NoWires.dem_downloader")
-    setattr(no_wires_pkg, "dem_downloader", _dd)
+    no_wires_pkg.dem_downloader = _dd
     return _dd
 
 
@@ -242,7 +240,7 @@ def test_download_tiles_finalizes_download_with_os_replace(tmp_path, monkeypatch
             return False
 
         def geturl(self):
-            return "{}{}/{}.tif".format(dd.COPERNICUS_BASE_URL, tile_name, tile_name)
+            return f"{dd.COPERNICUS_BASE_URL}{tile_name}/{tile_name}.tif"
 
         def read(self, _size):
             if getattr(self, "_read", False):

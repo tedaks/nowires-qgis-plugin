@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -134,9 +133,7 @@ class TestFindMacosPythonExecutable:
         bin_dir.mkdir(parents=True)
         qgis_bin = qgis_dir / "QGIS"
         qgis_bin.write_text("")
-        py_bin = bin_dir / "python{}.{}".format(
-            sys.version_info.major, sys.version_info.minor
-        )
+        py_bin = bin_dir / f"python{sys.version_info.major}.{sys.version_info.minor}"
         py_bin.write_text("#!/bin/sh\nexit 0\n")
         py_bin.chmod(0o755)
         monkeypatch.setattr(sys, "executable", str(qgis_bin))
@@ -151,7 +148,7 @@ class TestFindMacosPythonExecutable:
         bin_dir.mkdir(parents=True)
         qgis_bin = qgis_dir / "QGIS"
         qgis_bin.write_text("")
-        py_bin = bin_dir / "python{}".format(sys.version_info.major)
+        py_bin = bin_dir / f"python{sys.version_info.major}"
         py_bin.write_text("#!/bin/sh\nexit 0\n")
         py_bin.chmod(0o755)
         monkeypatch.setattr(sys, "executable", str(qgis_bin))
@@ -173,9 +170,7 @@ class TestFindMacosPythonExecutable:
         bin_dir.mkdir(parents=True)
         qgis_bin = qgis_dir / "QGIS"
         qgis_bin.write_text("")
-        py_bin = bin_dir / "python{}.{}".format(
-            sys.version_info.major, sys.version_info.minor
-        )
+        py_bin = bin_dir / f"python{sys.version_info.major}.{sys.version_info.minor}"
         py_bin.write_text("not executable")
         py_bin.chmod(0o644)
         monkeypatch.setattr(sys, "executable", str(qgis_bin))

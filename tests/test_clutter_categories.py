@@ -1,12 +1,12 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
 import pytest
+
 from clutter.categories import (
+    _LEGACY_TO_ADVANCED,
     ADVANCED_CLUTTER_CATEGORIES,
     CLUTTER_CATEGORY_PARAMS,
-    _LEGACY_TO_ADVANCED,
     legacy_to_advanced_override,
     worldcover_class_to_advanced_category,
 )
@@ -81,8 +81,8 @@ def test_simple_and_advanced_mappings_consistent():
     Every WorldCover class that maps to a legacy category with a direct
     advanced counterpart must produce the same result through both paths.
     """
-    from clutter import CLUTTER_CATEGORIES, _WORLDCOVER_TO_CATEGORY
-    from NoWires.clutter.grid import _WORLDCOVER_TO_ADVANCED_IDX, _ADVANCED_CATEGORIES
+    from clutter import _WORLDCOVER_TO_CATEGORY, CLUTTER_CATEGORIES
+    from NoWires.clutter.grid import _ADVANCED_CATEGORIES, _WORLDCOVER_TO_ADVANCED_IDX
     consistent_legacy_classes = {10, 50, 60, 70, 80, 90}
     for cls_id in consistent_legacy_classes:
         legacy_cat = CLUTTER_CATEGORIES[_WORLDCOVER_TO_CATEGORY[cls_id]]

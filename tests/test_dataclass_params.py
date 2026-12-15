@@ -1,9 +1,9 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
 import math
 
+from batch.analysis_params import BatchAnalysisParams
 from defaults import (
     DEFAULT_CABLE_LOSS_DB,
     DEFAULT_CLUTTER_PERCENTILE,
@@ -26,10 +26,8 @@ from defaults import (
     DEFAULT_TX_HEIGHT_M,
     DEFAULT_TX_POWER_DBM,
 )
-
-from radio_coverage.analysis_params import CoverageAnalysisParams
 from p2p.analysis_params import P2PAnalysisParams
-from batch.analysis_params import BatchAnalysisParams
+from radio_coverage.analysis_params import CoverageAnalysisParams
 
 
 class TestCoverageAnalysisParams:
@@ -87,34 +85,34 @@ class TestCoverageAnalysisParams:
 
 
 class TestP2PAnalysisParams:
-    _REQUIRED_KWARGS = dict(
-        tx_lat=10.0,
-        tx_lon=-80.0,
-        rx_lat=10.5,
-        rx_lon=-80.5,
-        tx_h=30.0,
-        rx_h=10.0,
-        f_mhz=300.0,
-        polarization=1,
-        climate=1,
-        time_pct=50.0,
-        location_pct=50.0,
-        situation_pct=50.0,
-        tx_power=43.0,
-        tx_gain=8.0,
-        rx_gain=2.0,
-        cable_loss=2.0,
-        rx_sens=-100.0,
-        k_factor=4.0 / 3.0,
-        n0=301.0,
-        epsilon=15.0,
-        sigma=0.005,
-    )
+    _REQUIRED_KWARGS = {
+        "tx_lat": 10.0,
+        "tx_lon": -80.0,
+        "rx_lat": 10.5,
+        "rx_lon": -80.5,
+        "tx_h": 30.0,
+        "rx_h": 10.0,
+        "f_mhz": 300.0,
+        "polarization": 1,
+        "climate": 1,
+        "time_pct": 50.0,
+        "location_pct": 50.0,
+        "situation_pct": 50.0,
+        "tx_power": 43.0,
+        "tx_gain": 8.0,
+        "rx_gain": 2.0,
+        "cable_loss": 2.0,
+        "rx_sens": -100.0,
+        "k_factor": 4.0 / 3.0,
+        "n0": 301.0,
+        "epsilon": 15.0,
+        "sigma": 0.005,
+    }
 
     def test_cannot_construct_with_no_args(self):
         try:
             P2PAnalysisParams()
-            assert False, "Should have raised TypeError"
+            raise AssertionError("Should have raised TypeError")
         except TypeError:
             pass
 

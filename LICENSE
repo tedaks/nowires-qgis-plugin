@@ -23,9 +23,10 @@ SOFTWARE.
 ---
 
 Bundled third-party components retain their own licenses; see NOTICE.md for
-full attribution. In particular, the files under itm/ are a US-Government
-public-domain work (LicenseRef-NTIA-Software-Disclaimer) and are not covered
-by the MIT grant above.
+full attribution. In particular, the files under pyitm_ng/ carry two notices:
+the Python port is MIT (© 2026 tedaks), while the underlying model, algorithms,
+constants and reference data are US-Government public domain (NTIA-PD). The
+NTIA-PD portions are not covered by the MIT grant above.
 
 NoWires runs inside QGIS (GPL-2.0-or-later). MIT is one-way compatible with
 the GPL, so this source is MIT even though it imports qgis.core; the running

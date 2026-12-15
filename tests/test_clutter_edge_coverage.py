@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 
@@ -9,7 +8,10 @@ from NoWires.clutter.advanced import (
     compute_path_clutter_loss,
     compute_terminal_clutter_loss,
 )
-from NoWires.clutter.categories import CLUTTER_CATEGORY_PARAMS, worldcover_class_to_advanced_category
+from NoWires.clutter.categories import (
+    CLUTTER_CATEGORY_PARAMS,
+    worldcover_class_to_advanced_category,
+)
 from NoWires.clutter.context import ClutterLossContext
 
 

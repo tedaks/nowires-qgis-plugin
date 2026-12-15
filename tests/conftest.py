@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -15,6 +14,7 @@ When a real QGIS runtime is available (QGIS_PREFIX_PATH set or qgis.core
 importable), all mocking is skipped so integration tests use the real QGIS.
 """
 
+import contextlib
 import os
 import pathlib
 import sys
@@ -29,10 +29,9 @@ if _qgis_prefix and not os.environ.get("PROJ_DATA"):
         os.environ.setdefault("PROJ_LIB", str(_proj_candidate))
 
 sys.path.insert(0, os.path.dirname(__file__))
-from _qgis_mocks import install_qgis_mocks, register_nowires_package, HAS_REAL_GDAL
-
 import numpy as np
 import pytest
+from _qgis_mocks import HAS_REAL_GDAL, install_qgis_mocks, register_nowires_package
 
 install_qgis_mocks()
 register_nowires_package()
@@ -68,12 +67,10 @@ def patch_dem_download(monkeypatch, tmp_path):
 
     monkeypatch.setattr(dem_downloader, "ensure_dem_for_area", _mock_ensure_dem_for_area)
     for module_name in _DEM_DOWNLOADER_IMPORTERS:
-        try:
+        with contextlib.suppress(Exception):
             mod = sys.modules.get(module_name)
             if mod is not None and hasattr(mod, "ensure_dem_for_area"):
                 monkeypatch.setattr(mod, "ensure_dem_for_area", _mock_ensure_dem_for_area)
-        except Exception:
-            pass
 
     return dem_path
 

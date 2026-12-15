@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -26,8 +25,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from NoWires.clutter.context import BuildingType, ClutterModel
 from NoWires.defaults import DEFAULT_FREQ_MHZ, DEFAULT_K_FACTOR
-from NoWires.clutter.context import ClutterModel, BuildingType
 
 if TYPE_CHECKING:
     from NoWires.clutter import LandCoverGrid

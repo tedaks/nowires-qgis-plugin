@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -23,6 +22,7 @@ QGIS layer loading are marked as persistent (not auto-cleaned) but tracked
 for stale-directory warning on plugin startup.
 """
 
+import contextlib
 import logging
 import os
 import shutil
@@ -74,12 +74,10 @@ class TempDirManager:
                 base_dir = get_temp_dir()
             except Exception as exc:
                 logger.debug("macOS persistent temp dir: %s", exc)
-        path = tempfile.mkdtemp(prefix="nowires_{}-".format(prefix), dir=base_dir)
+        path = tempfile.mkdtemp(prefix=f"nowires_{prefix}-", dir=base_dir)
         if sys.platform != "win32":
-            try:
+            with contextlib.suppress(OSError):
                 os.chmod(path, DIR_PERMISSIONS)
-            except OSError:
-                pass
         if persistent:
             self._persistent_dirs.append(path)
         else:
@@ -123,7 +121,7 @@ class TempDirManager:
             feedback: Optional QGIS processing feedback object.
         """
         for d in self._persistent_dirs:
-            msg = "Persistent temp dir for QGIS layer loading: {}".format(d)
+            msg = f"Persistent temp dir for QGIS layer loading: {d}"
             logger.info(msg)
             if feedback is not None:
                 feedback.pushInfo(msg)

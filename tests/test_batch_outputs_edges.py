@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Edge case tests for batch/outputs.py _compute_single_link."""
@@ -6,7 +5,6 @@
 import os
 import sys
 from unittest.mock import MagicMock, patch
-
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "NoWires"))
@@ -20,13 +18,13 @@ def _make_params(elev=None):
 
 
 def _make_tx_def(**overrides):
-    d = dict(lat=14.5, lon=121.0, height=10.0)
+    d = {"lat": 14.5, "lon": 121.0, "height": 10.0}
     d.update(overrides)
     return d
 
 
 def _make_rx_def(**overrides):
-    d = dict(lat=14.501, lon=121.001, height=2.0)
+    d = {"lat": 14.501, "lon": 121.001, "height": 2.0}
     d.update(overrides)
     return d
 
@@ -76,7 +74,8 @@ class TestComputeSingleLinkEdges:
 
     def test_all_nan_elevations_returns_none(self):
         from NoWires.batch.outputs import _compute_single_link
-        elev = _make_elev_mock(profile_points=[(0.0, float("nan")), (500.0, float("nan")), (1000.0, float("nan"))])
+        elev = _make_elev_mock(profile_points=[
+            (0.0, float("nan")), (500.0, float("nan")), (1000.0, float("nan"))])
         params = _make_params(elev=elev)
         tx = _make_tx_def()
         rx = _make_rx_def()

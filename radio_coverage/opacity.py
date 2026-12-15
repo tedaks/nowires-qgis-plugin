@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -18,6 +17,10 @@
 Live opacity adjustment for the latest coverage raster layer.
 """
 
+import contextlib
+import sys
+
+from qgis.core import QgsProject
 from qgis.PyQt.QtCore import QSettings, Qt
 from qgis.PyQt.QtWidgets import (
     QDialog,
@@ -26,8 +29,6 @@ from qgis.PyQt.QtWidgets import (
     QSlider,
     QVBoxLayout,
 )
-import sys
-from qgis.core import QgsProject
 
 from NoWires.base_algorithm import ENTRY_KEY_LAST_COVERAGE
 
@@ -62,10 +63,8 @@ class CoverageOpacityDialog(QDialog):
         self._settings_key = "NoWires/coverageOpacity/geometry"
         geom_raw = QSettings().value(self._settings_key)
         if geom_raw is not None:
-            try:
+            with contextlib.suppress(Exception):
                 self.restoreGeometry(geom_raw)
-            except Exception:
-                pass
         try:
             if self.width() < 100:
                 self.setMinimumWidth(320)
@@ -81,7 +80,7 @@ class CoverageOpacityDialog(QDialog):
         layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(10)
 
-        label = QLabel("Coverage layer: {}".format(layer.name()), self)
+        label = QLabel(f"Coverage layer: {layer.name()}", self)
         label.setWordWrap(True)
         layout.addWidget(label)
 
@@ -100,7 +99,7 @@ class CoverageOpacityDialog(QDialog):
 
         initial_opacity = int(round(layer.opacity() * 100))
         self._slider.setValue(initial_opacity)
-        self._pct_label.setText("{}%".format(initial_opacity))
+        self._pct_label.setText(f"{initial_opacity}%")
 
         self._slider.valueChanged.connect(self._on_slider_changed)
 
@@ -108,10 +107,8 @@ class CoverageOpacityDialog(QDialog):
         slider_row.addWidget(self._pct_label)
         layout.addLayout(slider_row)
 
-        try:
+        with contextlib.suppress(Exception):
             self.finished.connect(self._save_geometry)
-        except Exception:
-            pass
 
     def _save_geometry(self):
         QSettings().setValue(self._settings_key, self.saveGeometry())
@@ -123,7 +120,7 @@ class CoverageOpacityDialog(QDialog):
         return None
 
     def _on_slider_changed(self, value):
-        self._pct_label.setText("{}%".format(value))
+        self._pct_label.setText(f"{value}%")
         layer = self._resolve_layer()
         if layer is None:
             self._slider.setEnabled(False)

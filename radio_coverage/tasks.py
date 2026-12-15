@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -26,10 +25,10 @@ from NoWires.clutter.advanced import (
     compute_path_clutter_loss,
 )
 from NoWires.clutter.categories import legacy_to_advanced_override, remap_simple_category
+from NoWires.clutter.context import ClutterLossContext
 from NoWires.clutter.resolve import (
     resolve_category_advanced,
 )
-from NoWires.clutter.context import ClutterLossContext
 from NoWires.constants import EARTH_RADIUS_M
 from NoWires.radio_coverage.pool import _CoverageTask
 
@@ -161,7 +160,8 @@ def build_coverage_tasks(
         rx_clutter_loss_grid = np.full((n_rows_lat, n_cols_lon), override_loss, dtype=np.float64)
         rx_category_grid = None
     elif clutter_enabled and clutter_grid is None:
-        fallback_loss = CLUTTER_LOSS_DB.get(remap_simple_category(rx_clutter_override or "open"), 0.0)
+        fallback_loss = CLUTTER_LOSS_DB.get(
+            remap_simple_category(rx_clutter_override or "open"), 0.0)
         rx_clutter_loss_grid = np.full((n_rows_lat, n_cols_lon), fallback_loss, dtype=np.float64)
         rx_category_grid = None
     else:

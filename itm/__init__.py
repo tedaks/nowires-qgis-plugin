@@ -1,46 +1,30 @@
-# itm/__init__.py
-# SPDX-License-Identifier: LicenseRef-NTIA-Software-Disclaimer
+# Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
+# SPDX-License-Identifier: MIT AND NTIA-PD
+"""Deprecated compatibility shim for the former ``NoWires.itm`` package.
+
+New code should import from :mod:`NoWires.pyitm_ng`. This package re-exports
+the bundled pyitm-ng implementation so pre-3.1.0 import paths keep working
+during the 3.1.x line.
 """
-Pure-Python port of the ITS Irregular Terrain Model (ITM / Longley-Rice).
+from __future__ import annotations
 
-Predicts terrestrial radiowave propagation loss for frequencies 20 MHz – 20 GHz.
-Public entry points: `predict_p2p` and `predict_area`.
+import warnings
 
-Derived from tedaks/pyitm, a Python port of NTIA's Irregular Terrain Model.
-Original work: Copyright NTIA and distributed under the NTIA Software
-Disclaimer / Release. This file has been modified from the original
-for plugin packaging and import-path adjustments. See NOTICE.md for
-attribution details.
-"""
+from NoWires import pyitm_ng as _pyitm_ng
+from NoWires.itm import (  # noqa: F401 - import-time submodule compatibility
+    _constants,
+    itm,
+    models,
+    propagation,
+    terrain,
+    variability,
+)
+from NoWires.pyitm_ng import *  # noqa: F403 - compatibility re-export
 
-from .itm import predict_p2p, predict_area, predict_p2p_cr, predict_area_cr
-from .models import (
-    Climate,
-    Polarization,
-    MDVar,
-    PropMode,
-    SitingCriteria,
-    TerrainProfile,
-    IntermediateValues,
-    PropagationResult,
-    Warnings,
+warnings.warn(
+    "NoWires.itm is deprecated; import from NoWires.pyitm_ng instead.",
+    DeprecationWarning,
+    stacklevel=2,
 )
 
-__version__ = "0.2.0"
-
-__all__ = [
-    "predict_p2p",
-    "predict_area",
-    "predict_p2p_cr",
-    "predict_area_cr",
-    "Climate",
-    "Polarization",
-    "MDVar",
-    "PropMode",
-    "SitingCriteria",
-    "TerrainProfile",
-    "IntermediateValues",
-    "PropagationResult",
-    "Warnings",
-    "__version__",
-]
+__all__ = list(_pyitm_ng.__all__)

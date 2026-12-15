@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 
@@ -37,18 +36,12 @@ def _ndtri(p):
         return float("-inf")
     if p >= 1.0:
         return float("inf")
-    if p <= 0.5:
-        q = p
-    else:
-        q = 1.0 - p
+    q = p if p <= 0.5 else 1.0 - p
     t = math.sqrt(-2.0 * math.log(q))
     c0, c1, c2 = 2.515517, 0.802853, 0.010328
     d1, d2, d3 = 1.432788, 0.189269, 0.001308
     x_abs = t - (c0 + c1 * t + c2 * t * t) / (1.0 + d1 * t + d2 * t * t + d3 * t * t * t)
-    if p <= 0.5:
-        x = -x_abs
-    else:
-        x = x_abs
+    x = -x_abs if p <= 0.5 else x_abs
     for _ in range(2):
         cdf = 0.5 * (1.0 + math.erf(x / _SQRT2))
         pdf = math.exp(-0.5 * x * x) / _SQRT2PI

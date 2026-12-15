@@ -1,16 +1,18 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
 """Verify QgsCoordinateTransform works correctly with QGIS 4 runtime."""
 
 import os
+
 import pytest
 
 try:
     from qgis.core import (
         QgsCoordinateReferenceSystem,
-        QgsCoordinateTransform, QgsPointXY, QgsProject,
+        QgsCoordinateTransform,
+        QgsPointXY,
+        QgsProject,
     )
     _HAS_QGIS = bool(os.environ.get("QGIS_PREFIX_PATH"))
 except ImportError:
@@ -35,9 +37,9 @@ class TestCoordinateTransform:
         point = QgsPointXY(8.0, 47.0)
         result = transform.transform(point)
         assert abs(result.x() - 890555.85) < 100, \
-            "EPSG:3857 X too far off: {}".format(result.x())
+            f"EPSG:3857 X too far off: {result.x()}"
         assert abs(result.y() - 5942074.0) < 100, \
-            "EPSG:3857 Y too far off: {}".format(result.y())
+            f"EPSG:3857 Y too far off: {result.y()}"
 
     def test_3857_to_4326(self, qgis_app):
         src_crs = QgsCoordinateReferenceSystem("EPSG:3857")
@@ -48,9 +50,9 @@ class TestCoordinateTransform:
         web_merc = QgsPointXY(890555.85, 5942074.0)
         result = transform.transform(web_merc)
         assert abs(result.x() - 8.0) < 0.01, \
-            "Round-trip lon too far off: {}".format(result.x())
+            f"Round-trip lon too far off: {result.x()}"
         assert abs(result.y() - 47.0) < 0.01, \
-            "Round-trip lat too far off: {}".format(result.y())
+            f"Round-trip lat too far off: {result.y()}"
 
     def test_4326_identity(self, qgis_app):
         crs = QgsCoordinateReferenceSystem("EPSG:4326")
@@ -67,5 +69,5 @@ class TestCoordinateTransform:
         transform = QgsCoordinateTransform(src_crs, dst_crs, QgsProject.instance())
         point = QgsPointXY(1113194.9, 6800125.5)
         result = transform.transform(point)
-        assert -90 <= result.y() <= 90, "Latitude out of range: {}".format(result.y())
-        assert -180 <= result.x() <= 180, "Longitude out of range: {}".format(result.x())
+        assert -90 <= result.y() <= 90, f"Latitude out of range: {result.y()}"
+        assert -180 <= result.x() <= 180, f"Longitude out of range: {result.x()}"

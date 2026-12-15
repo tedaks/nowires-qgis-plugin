@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -113,7 +112,7 @@ class TestHeightGainLossVec:
         heights = [2.0, 5.0, 10.0, 15.0, 20.0]
         categories = ["urban", "suburban", "open_rural", "dense_rural", "open"]
         vec = height_gain_loss_vec(heights, 1.0, categories)
-        for i, (h, c) in enumerate(zip(heights, categories)):
+        for i, (h, c) in enumerate(zip(heights, categories, strict=False)):
             scalar = height_gain_loss(h, 1.0, c)
             assert vec[i] == pytest.approx(scalar, abs=0.001)
 
@@ -151,5 +150,5 @@ class TestHeightGainLossVec:
         h = [1.0, 3.0, 5.0, 8.0]
         cats = ["open_rural", "open_rural", "dense_rural", "dense_rural"]
         vec = height_gain_loss_vec(h, 1.0, cats)
-        for i, (hi, ci) in enumerate(zip(h, cats)):
+        for i, (hi, ci) in enumerate(zip(h, cats, strict=False)):
             assert vec[i] == pytest.approx(height_gain_loss(hi, 1.0, ci), abs=0.001)

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 
@@ -18,13 +17,13 @@ except ImportError:
     _HAS_MPL = False
     plt = None
 
+from NoWires.p2p.chart_format import build_chart_status_text, build_obstruction_data
 from NoWires.p2p.chart_helpers import (
     add_obstruction_annotations,
     make_export_csv,
     make_save_png,  # noqa: F401  — tested via png save callback
     setup_tooltip,  # noqa: F401  — tested via mpl event connection
 )
-from NoWires.p2p.chart_format import build_chart_status_text, build_obstruction_data
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -33,8 +32,7 @@ from NoWires.p2p.chart_format import build_chart_status_text, build_obstruction_
 
 def _make_axes():
     fig = plt.Figure(figsize=(6, 4))
-    ax = fig.add_subplot(111)
-    return ax
+    return fig.add_subplot(111)
 
 
 _skip_no_mpl = pytest.mark.skipif(not _HAS_MPL, reason="matplotlib not available")
@@ -115,7 +113,7 @@ def test_make_export_csv_with_nan_values(tmp_path):
             distances, terrain_bulge, los_h, fresnel_r, 900.0, 2000.0, None)
         export_fn()
 
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         content = f.read()
 
     lines = content.strip().split("\n")
@@ -146,7 +144,7 @@ def test_make_export_csv_header_and_format(tmp_path):
             distances, terrain_bulge, los_h, fresnel_r, 900.0, 1000.0, None)
         export_fn()
 
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         content = f.read()
 
     lines = content.strip().split("\n")
@@ -184,7 +182,7 @@ def test_show_profile_chart_with_import_error_returns_none():
 
     def _block(name, *args, **kwargs):
         if name.startswith("matplotlib") or name == "matplotlib":
-            raise ImportError("Blocked for test: {}".format(name))
+            raise ImportError(f"Blocked for test: {name}")
         return _original_import(name, *args, **kwargs)
 
     try:

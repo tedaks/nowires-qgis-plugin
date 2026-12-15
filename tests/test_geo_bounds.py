@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -10,8 +9,8 @@ import pytest
 
 from geo_bounds import (
     coverage_bounds,
-    normalize_longitude,
     longitude_intervals,
+    normalize_longitude,
     shortest_longitude_bounds,
     shortest_longitude_bounds_for,
 )
@@ -61,7 +60,7 @@ class TestLongitudeIntervals:
     def test_intervals(self, west, east, expected):
         result = longitude_intervals(west, east)
         assert len(result) == len(expected)
-        for got, exp in zip(result, expected):
+        for got, exp in zip(result, expected, strict=False):
             assert got == pytest.approx(exp)
 
     def test_same_west_east(self):

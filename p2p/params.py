@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -26,6 +25,9 @@ from qgis.core import (
     QgsProcessingParameterPoint,
     QgsProcessingParameterVectorDestination,
 )
+
+from NoWires.antenna import ANTENNA_PRESET_OPTIONS
+from NoWires.constants import CLIMATE_OPTIONS, K_FACTOR_PRESETS_OPTIONS, POLARIZATION_NAMES
 from NoWires.defaults import (
     DEFAULT_ANTENNA_AZIMUTH,
     DEFAULT_DOWNTILT_DEG,
@@ -37,16 +39,18 @@ from NoWires.defaults import (
     DEFAULT_TIME_PCT,
     DEFAULT_TX_HEIGHT_M,
 )
+from NoWires.p2p.report_display import report_p2p_results
 from NoWires.radio import (
     ITM_MAX_FREQUENCY_MHZ,
     ITM_MAX_TERMINAL_HEIGHT_M,
     ITM_MIN_FREQUENCY_MHZ,
     ITM_MIN_TERMINAL_HEIGHT_M,
 )
-from NoWires.antenna import ANTENNA_PRESET_OPTIONS
-from NoWires.constants import POLARIZATION_NAMES, CLIMATE_OPTIONS, K_FACTOR_PRESETS_OPTIONS
-from NoWires.shared_params import add_link_budget_params, add_clutter_params, add_advanced_itm_params
-from NoWires.p2p.report_display import report_p2p_results
+from NoWires.shared_params import (
+    add_advanced_itm_params,
+    add_clutter_params,
+    add_link_budget_params,
+)
 
 __all__ = [
     "PARAM_CONSTANTS",
@@ -112,24 +116,24 @@ def _add_basic_link_params(algorithm):
 def _add_antenna_params(algorithm, prefix):
     label = "TX" if prefix == "TX_" else "RX"
     algorithm.addParameter(QgsProcessingParameterEnum(
-        getattr(algorithm, prefix + "ANTENNA_PRESET"), "{} antenna preset".format(label),
+        getattr(algorithm, prefix + "ANTENNA_PRESET"), f"{label} antenna preset",
         options=ANTENNA_PRESET_OPTIONS, defaultValue=0))
     algorithm.addParameter(QgsProcessingParameterNumber(
-        getattr(algorithm, prefix + "ANTENNA_AZ"), "{} antenna azimuth (deg)".format(label),
+        getattr(algorithm, prefix + "ANTENNA_AZ"), f"{label} antenna azimuth (deg)",
         type=_DBL, defaultValue=DEFAULT_ANTENNA_AZIMUTH,
         minValue=0.0, maxValue=360.0, optional=True))
     algorithm.addParameter(QgsProcessingParameterNumber(
         getattr(algorithm, prefix + "FRONT_BACK_DB"),
-        "{} front-to-back ratio (dB)".format(label),
+        f"{label} front-to-back ratio (dB)",
         type=_DBL, defaultValue=DEFAULT_FRONT_BACK_DB, minValue=0.0))
     algorithm.addParameter(QgsProcessingParameterNumber(
-        getattr(algorithm, prefix + "DOWNTILT_DEG"), "{} downtilt (deg)".format(label),
+        getattr(algorithm, prefix + "DOWNTILT_DEG"), f"{label} downtilt (deg)",
         type=_DBL, defaultValue=DEFAULT_DOWNTILT_DEG, minValue=-45.0, maxValue=45.0))
     algorithm.addParameter(QgsProcessingParameterFile(
-        getattr(algorithm, prefix + "H_PATTERN"), "{} horizontal pattern CSV".format(label),
+        getattr(algorithm, prefix + "H_PATTERN"), f"{label} horizontal pattern CSV",
         extension="csv", optional=True))
     algorithm.addParameter(QgsProcessingParameterFile(
-        getattr(algorithm, prefix + "V_PATTERN"), "{} vertical pattern CSV".format(label),
+        getattr(algorithm, prefix + "V_PATTERN"), f"{label} vertical pattern CSV",
         extension="csv", optional=True))
 
 

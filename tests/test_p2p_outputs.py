@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -22,11 +21,12 @@ pytestmark = [
     pytest.mark.qgis_integration,
 ]
 
-from p2p.outputs import write_profile_line, write_fresnel_zone
-from radio import PROP_MODE_NAMES
 from unittest.mock import MagicMock
 
 import numpy as np
+
+from p2p.outputs import write_fresnel_zone, write_profile_line
+from radio import PROP_MODE_NAMES
 
 
 def _make_srs():

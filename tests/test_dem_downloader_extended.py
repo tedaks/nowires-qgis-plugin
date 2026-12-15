@@ -1,7 +1,7 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
-"""Extended tests for dem_downloader.py — get_temp_dir edge cases, required_tiles, and feedback paths."""
+"""Extended tests for dem_downloader.py — get_temp_dir edge cases,
+required_tiles, and feedback paths."""
 
 import importlib
 import math
@@ -54,7 +54,7 @@ def _import_dem_downloader():
 
     tb = importlib.import_module("tile_download_base")
     sys.modules["NoWires.tile_download_base"] = tb
-    setattr(no_wires_pkg, "tile_download_base", tb)
+    no_wires_pkg.tile_download_base = tb
     if "tile_download_base" not in sys.modules:
         sys.modules["tile_download_base"] = tb
 
@@ -71,7 +71,7 @@ def _import_dem_downloader():
     )
     dd = _ilu.module_from_spec(spec)
     sys.modules["NoWires.dem_downloader"] = dd
-    setattr(no_wires_pkg, "dem_downloader", dd)
+    no_wires_pkg.dem_downloader = dd
     spec.loader.exec_module(dd)
     return dd, tb
 

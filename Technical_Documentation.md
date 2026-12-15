@@ -1,4 +1,4 @@
-# NoWires Technical Documentation — v3.0.0
+# NoWires Technical Documentation — v3.1.0
 
 SPDX-License-Identifier: MIT
 
@@ -112,8 +112,6 @@ The plugin is organized around QGIS Processing algorithms exposed by a custom pr
   ITU-R P.833-9 §2.1 vegetation clutter loss (Am formula, scalar + vectorised)
 - [worldcover_downloader.py](worldcover_downloader.py)
   ESA WorldCover 2020 v100 tile download, caching, and clip/merge
-- [overlay_raster.py](overlay_raster.py)
-  Overlay raster sizing helpers
 - [three_d.py](three_d.py)
   3D layer tracking and scene-opening helpers
 - [base_algorithm.py](base_algorithm.py)
@@ -193,7 +191,7 @@ The plugin is organized around QGIS Processing algorithms exposed by a custom pr
 
 ### Bundled Third-Party Engine
 
-- [itm/](itm)
+- [pyitm_ng/](pyitm_ng)
   Bundled ITM implementation adapted from `tedaks/pyitm`
 
 ## Plugin Lifecycle
@@ -789,7 +787,7 @@ project between QGIS sessions. The marker shapefile is written to
 - The `NOWIRES_MAX_WORKERS` env var caps worker count (default `min(os.cpu_count(), 16)`).
 - The `NOWIRES_WINDOWS_MP=1` env-var opt-in present in v1.5.3 is **removed in v1.5.5**; the new validating helper is the gate.
 - No cross-process cancel signal is used. Cancellation flows from the main thread breaking out of `pool.map` between batches; in-flight batches finish naturally (~64 tasks × ~5 ms ≈ 320 ms worst-case wait at default chunk size). Earlier attempts to share a cancel signal via `multiprocessing.Event()` and `multiprocessing.Manager().Event()` both broke on macOS QGIS under spawn-mode pickling.
-- The functions handed to `ProcessPoolExecutor` (`_init_cov_pool` as `initializer`, `_itm_worker_batch` as the `pool.map` callable) are resolved by a **function-local** `from .coverage_pool import _init_cov_pool, _itm_worker_batch` inside `execute_coverage_tasks`, not by a module-scope import in `coverage/_executor.py`. Reason: `pickle` verifies a function reference by `getattr(sys.modules[fn.__module__], fn.__qualname__) is fn`. A module-scope import freezes the reference to whichever function object existed the *first* time `coverage/_executor.py` loaded; if `NoWires.coverage_pool` is later replaced in `sys.modules` (QGIS plugin reload, the "Plugin Reloader" plugin, any `importlib.reload` of just that file) the cached reference diverges from the current module's attribute and pickle raises `PicklingError: ... it's not the same object as NoWires.coverage_pool._init_cov_pool`. The bug was latent on Windows through v1.5.4 because `should_use_multiprocessing()` returned False on most installs; v1.5.5's `pythonw.exe` detection made the gate succeed and exposed it. Fixed in v1.5.6 — see `tests/test_coverage_executor_reload_pickle.py` for the regression guard.
+- The functions handed to `ProcessPoolExecutor` (`_init_cov_pool` as `initializer`, `_itm_worker_batch` as the `pool.map` callable) are resolved by a **function-local** `from NoWires.radio_coverage.pool import _init_cov_pool, _itm_worker_batch` inside `execute_coverage_tasks`, not by a module-scope import in `coverage/_executor.py`. Reason: `pickle` verifies a function reference by `getattr(sys.modules[fn.__module__], fn.__qualname__) is fn`. A module-scope import freezes the reference to whichever function object existed the *first* time `coverage/_executor.py` loaded; if `NoWires.coverage_pool` is later replaced in `sys.modules` (QGIS plugin reload, the "Plugin Reloader" plugin, any `importlib.reload` of just that file) the cached reference diverges from the current module's attribute and pickle raises `PicklingError: ... it's not the same object as NoWires.coverage_pool._init_cov_pool`. The bug was latent on Windows through v1.5.4 because `should_use_multiprocessing()` returned False on most installs; v1.5.5's `pythonw.exe` detection made the gate succeed and exposed it. Fixed in v1.5.6 — see `tests/test_coverage_executor_reload_pickle.py` for the regression guard.
 - When the multiprocessing branch raises, the fallback path calls `feedback.pushWarning("Multiprocessing unavailable ({}: {}), ...".format(type(exc).__name__, exc))` so the exception type and message surface in the QGIS Processing log panel. Earlier versions only logged via Python `logger.warning` and then `feedback.pushInfo("Multiprocessing unavailable, ...")` with no exception details; on GUI-subsystem QGIS builds (Windows `pythonw.exe`-bundled, some macOS configurations) the `logger.warning` `StreamHandler` can have `stream=None` and silently drop the diagnostic, leaving the user with an opaque "unavailable" message and no trail back to the underlying cause.
 
 Raster positioning details:
@@ -1110,9 +1108,9 @@ Test coverage includes:
 
 - source-based regression checks for Processing contracts
 - unit tests for pure Python helpers
-- P.2108-1 §3.1 height-gain terminal correction (14 tests in `tests/test_p2108_height_gain.py`)
-- P.2108-1 §3.2 statistical clutter loss (14 tests in `tests/test_p2108_terrestrial_stat.py`)
-- P.2109-2 building entry loss (10 tests in `tests/test_p2109_bel.py`)
+- P.2108-1 §3.1 height-gain terminal correction (25 tests in `tests/test_p2108_height_gain.py`)
+- P.2108-1 §3.2 statistical clutter loss (15 tests in `tests/test_p2108_terrestrial_stat.py`)
+- P.2109-2 building entry loss (13 tests in `tests/test_p2109_bel.py`)
 - P.2108/P.2109 shared inverse-normal helpers and sign-convention guards (24 tests in `tests/test_p2108_common.py`)
 - coverage-engine behavior checks
 - benchmark and module-split regressions
@@ -1145,7 +1143,7 @@ Output parameters for algorithms use `QgsProcessingParameterFileDestination` rat
 
 ### Layer Loading in processAlgorithm
 
-All three algorithms use a shared `_queue_layer_for_loading()` helper that adds layers to the processing context's temporary layer store and registers them for deferred loading via `addLayerToLoadOnCompletion`. This avoids calling `QgsProject.instance().addMapLayer()` from inside `processAlgorithm`, which mutates the project from a worker thread and causes a Windows access violation crash.
+All four algorithms use a shared `_queue_layer_for_loading()` helper that adds layers to the processing context's temporary layer store and registers them for deferred loading via `addLayerToLoadOnCompletion`. This avoids calling `QgsProject.instance().addMapLayer()` from inside `processAlgorithm`, which mutates the project from a worker thread and causes a Windows access violation crash.
 
 A `postProcessAlgorithm` override in `base_algorithm.py` reorders raster layers to the bottom of the layer tree and writes project-level metadata (`last_dem_layer_id`, `last_coverage_layer_id`) via `QgsProject.instance().writeEntry`. Moving these writes out of `processAlgorithm` respects the QGIS processing design contract that `processAlgorithm` should be side-effect-free with respect to the project instance.
 
@@ -1162,24 +1160,18 @@ A `postProcessAlgorithm` override in `base_algorithm.py` reorders raster layers 
 
 ## ITM Propagation Edge Cases
 
-The bundled ITM implementation (`itm/propagation.py`) handles several edge cases that can arise with extreme parameter combinations:
+The bundled ITM implementation (`pyitm_ng/propagation.py`) handles several edge cases that can arise with extreme parameter combinations:
 
 ### Smooth Earth Diffraction (NC1 Fix)
 
-When `K = 0.017778 × C₀ × f^(-⅓) / |Z_g|` exceeds 1.607, the term `B₀ = 1.607 − K` goes negative. This occurs at low frequencies (≤ 20 MHz) with vertical polarization over high-conductivity ground (small `|Z_g|`). Previously this caused `ValueError` from `log10(≤0)`. The fix:
-
-- `height_function(x__km, K)` returns `200.0` (a large finite dB loss) when `x__km ≤ 0` or `K ≤ 0`
-- `smooth_earth_diffraction` clamps `B₀[i]` to a minimum of `1e-12` when `K > 1.607`
-- When `x__km[0] ≤ 0`, `G_x__db` returns a large loss value instead of calling `log10`
-
-This preserves monotonicity and produces a physically reasonable high-loss result instead of crashing.
+When `K = 0.017778 × C₀ × f^(-⅓) / |Z_g|` exceeds 1.607, the term `B₀ = 1.607 − K` goes negative. This occurs at low frequencies (≤ 20 MHz) with vertical polarization over high-conductivity ground (small `|Z_g|`). Previously this caused `ValueError` from `log10(≤0)`. In the bundled pyitm-ng 0.3.0 code this no longer raises: the diffraction term is evaluated with C-style semantics through the `_cfloat` helpers, so `height_function` and `G_x__db` return finite (or inf/nan) values rather than raising `ValueError`, and a non-finite reference attenuation is flagged via the `WARN__REFERENCE_ATTENUATION_NAN` warning bit instead of crashing. The earlier explicit guards (a `200.0` floor in `height_function`, a `1e-12` clamp on `B₀`, and a `log10` guard in `G_x__db`) belonged to the pre-0.3.0 `itm/` package and were removed when the bundled library was rebased onto upstream 0.3.0; the degenerate-geometry behaviour is pinned by `tests/test_itm_zero_div_guard.py` and `TestSmoothEarthDiffractionEdgeCases` in `tests/test_itm_reference_vectors.py`.
 
 ### Coverage Engine Robustness (NC2 / NI1 / NI2 Fixes)
 
 - Per-task exception handling in `_itm_worker_batch` prevents one bad pixel from killing an entire chunk of coverage tasks
 - The outer `except` clause in `execute_coverage_tasks` catches all `Exception` types, not just specific ones, ensuring fallback to sequential mode for any worker failure
 - Cancellation is **not** propagated to in-flight workers via any cross-process signal — `_itm_worker_batch` takes a plain batch argument (no `cancel_event`) and the main thread cancels by breaking out of `pool.map` between batches. In-flight batches finish naturally (~320 ms worst case at default chunk size). Two earlier attempts on v1.5.5 (plain `multiprocessing.Event()`, then `Manager().Event()`) both failed on macOS QGIS — the spawn-mode pickle path raises for the former and the Manager subprocess dies with `EOFError` for the latter.
-- The initializer and worker-batch callable are resolved by a function-local `from .coverage_pool import _init_cov_pool, _itm_worker_batch` inside `execute_coverage_tasks` (fixed in v1.5.6). A module-scope import would freeze the references at first load and break `pickle`'s identity check the next time `NoWires.coverage_pool` was reloaded — see the "Multiprocessing in QGIS" section above for the full failure mode and `tests/test_coverage_executor_reload_pickle.py` for the regression guard.
+- The initializer and worker-batch callable are resolved by a function-local `from NoWires.radio_coverage.pool import _init_cov_pool, _itm_worker_batch` inside `execute_coverage_tasks` (fixed in v1.5.6). A module-scope import would freeze the references at first load and break `pickle`'s identity check the next time `NoWires.radio_coverage.pool` was reloaded — see the "Multiprocessing in QGIS" section above for the full failure mode and `tests/test_coverage_executor_reload_pickle.py` for the regression guard.
 - `_final_cov_pool()` is registered with `atexit` on each worker process for shared-memory cleanup; per-worker handles are also cleaned up by the OS on process exit.
 
 ## Public Repository Files

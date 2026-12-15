@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -14,7 +13,7 @@ the out-of-box default behavior is unchanged.
 """
 
 from defaults import DEFAULT_N0
-from radio import K_FACTOR_PRESETS, K_FACTOR_PRESET_N0, itm_p2p_loss, resolve_n0
+from radio import K_FACTOR_PRESET_N0, K_FACTOR_PRESETS, itm_p2p_loss, resolve_n0
 
 # Full-range spread chosen for v2.0.0 (valid N0 band is 250-400 N-units).
 EXPECTED_N0_BY_PRESET = [250.0, 280.0, 301.0, 350.0, 400.0]
@@ -32,7 +31,7 @@ def test_mapping_values_are_the_full_range_spread():
 
 def test_mapping_is_monotonic_with_k():
     """Higher k (more super-refractive) maps to higher N0."""
-    assert K_FACTOR_PRESET_N0 == sorted(K_FACTOR_PRESET_N0)
+    assert sorted(K_FACTOR_PRESET_N0) == K_FACTOR_PRESET_N0
 
 
 def test_standard_preset_maps_to_default_n0():
@@ -47,7 +46,7 @@ def test_resolve_n0_returns_coupled_value_for_each_preset():
     bogus_user_n0 = 333.0
     for idx, expected in enumerate(EXPECTED_N0_BY_PRESET):
         got = resolve_n0(preset_index=idx, decouple=False, user_n0=bogus_user_n0)
-        assert got == expected, "preset {} should couple to {}".format(idx, expected)
+        assert got == expected, f"preset {idx} should couple to {expected}"
 
 
 def test_resolve_n0_custom_preset_uses_user_value():
@@ -80,6 +79,6 @@ def test_coupled_n0_changes_itm_propagation_loss():
 
     assert not loss_sub.failed and not loss_sup.failed
     assert loss_sub.loss_db != loss_sup.loss_db, (
-        "Coupled N0 (sub-refractive {} vs super-refractive {}) must change "
-        "the ITM propagation loss".format(sub, sup)
+        f"Coupled N0 (sub-refractive {sub} vs super-refractive {sup}) must change "
+        "the ITM propagation loss"
     )

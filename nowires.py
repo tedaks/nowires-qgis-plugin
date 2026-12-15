@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -17,24 +16,24 @@
 NoWires QGIS plugin entry point and initialisation.
 """
 
+import contextlib
 import logging
 import os
 import sys
 import tempfile
 from typing import Any
 
+from qgis.core import QgsApplication
 from qgis.PyQt.QtCore import QTimer
 from qgis.PyQt.QtGui import QAction, QIcon, QPixmap
 from qgis.PyQt.QtWidgets import QInputDialog
 
-from qgis.core import QgsApplication
-
-from NoWires.radio_coverage.legend import remove_coverage_legend
-from NoWires.radio_coverage.opacity import find_latest_coverage_layer, CoverageOpacityDialog
-from NoWires.provider import NoWiresProvider
-from NoWires.three_d import SCENE_MODE_GLOBE, SCENE_MODE_LOCAL, open_nowires_3d_view
 from NoWires.cache_manager import clear_dem_cache, format_cache_size, get_cache_size
 from NoWires.constants import BYTES_PER_MEBIBYTE
+from NoWires.provider import NoWiresProvider
+from NoWires.radio_coverage.legend import remove_coverage_legend
+from NoWires.radio_coverage.opacity import CoverageOpacityDialog, find_latest_coverage_layer
+from NoWires.three_d import SCENE_MODE_GLOBE, SCENE_MODE_LOCAL, open_nowires_3d_view
 
 logger = logging.getLogger(__name__)
 
@@ -84,6 +83,7 @@ class NoWiresPlugin:
         self._menu_actions: list = []
         self._opacity_dialog: Any = None
         self._pattern_preview_dialog: Any = None
+        self._deferred_timers: list = []
 
     def initProcessing(self) -> None:
         """Register the processing provider."""
@@ -129,8 +129,15 @@ class NoWiresPlugin:
                 self._toolbar_actions.append(act)
                 self.iface.addToolBarIcon(act)
 
-        QTimer.singleShot(5000, self._warn_stale_temp_dirs)
-        QTimer.singleShot(5000, self._cleanup_stale_shared_memory)
+        warn_timer = QTimer()
+        warn_timer.setSingleShot(True)
+        warn_timer.timeout.connect(self._warn_stale_temp_dirs)
+        warn_timer.start(5000)
+        shm_timer = QTimer()
+        shm_timer.setSingleShot(True)
+        shm_timer.timeout.connect(self._cleanup_stale_shared_memory)
+        shm_timer.start(5000)
+        self._deferred_timers = [warn_timer, shm_timer]
 
     def _warn_stale_temp_dirs(self) -> None:
         """Log a warning about stale temporary directories (deferred from initGui)."""
@@ -138,9 +145,9 @@ class NoWiresPlugin:
         if stale > 0:
             from qgis.core import QgsMessageLog
             QgsMessageLog.logMessage(
-                "NoWires: {} stale temporary director(y/ies) in {}. "
+                f"NoWires: {stale} stale temporary director(y/ies) in {tempfile.gettempdir()}. "
                 "These are left for QGIS layer loading and can be "
-                "safely deleted when QGIS is closed.".format(stale, tempfile.gettempdir()),
+                "safely deleted when QGIS is closed.",
                 "NoWires")
 
     @staticmethod
@@ -149,7 +156,7 @@ class NoWiresPlugin:
             return
         try:
             from NoWires.shared_dem_grid import cleanup_stale_shm_entries
-            cleanup_stale_shm_entries("/dev/shm", os.geteuid())
+            cleanup_stale_shm_entries("/dev/shm", os.geteuid())  # noqa: S108 - POSIX shm dir constant
         except OSError as exc:
             logger.debug("shared memory cleanup: %s", exc)
 
@@ -169,14 +176,18 @@ class NoWiresPlugin:
                 return
             removed, freed = clear_dem_cache()
             self.iface.messageBar().pushSuccess(
-                "NoWires", "Removed {} cached tile(s) (~{:.1f} MB freed).".format(
-                    removed, freed / BYTES_PER_MEBIBYTE))
+                "NoWires",
+                f"Removed {removed} cached tile(s) "
+                f"(~{freed / BYTES_PER_MEBIBYTE:.1f} MB freed).")
         except Exception as exc:
             self.iface.messageBar().pushWarning(
-                "NoWires", "Cache cleanup failed: {}".format(exc))
+                "NoWires", f"Cache cleanup failed: {exc}")
 
     def unload(self) -> None:
         """Remove plugin elements."""
+        for timer in self._deferred_timers:
+            timer.stop()
+        self._deferred_timers = []
         if self._opacity_dialog is not None:
             self._opacity_dialog.close()
             self._opacity_dialog = None
@@ -188,9 +199,13 @@ class NoWiresPlugin:
             QgsApplication.processingRegistry().removeProvider(self.provider)
             self.provider = None
         for action in getattr(self, "_menu_actions", []):
+            with contextlib.suppress(TypeError, RuntimeError):
+                action.triggered.disconnect()
             self.iface.removePluginMenu(_MENU_NAME, action)
         for action in getattr(self, "_toolbar_actions", []):
             self.iface.removeToolBarIcon(action)
+        self._menu_actions = []
+        self._toolbar_actions = []
 
     def run_p2p(self) -> None:
         import processing

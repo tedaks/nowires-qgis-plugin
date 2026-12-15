@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -11,9 +10,9 @@ in the source code directly.
 """
 
 import os
-import pytest
-import numpy as np
 
+import numpy as np
+import pytest
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _PLUGIN_DIR = os.path.join(_HERE, os.pardir)
@@ -51,6 +50,7 @@ def test_elevation_grid_guard_before_division():
 def test_elevation_grid_normal_dem_works(tmp_path):
     """ElevationGrid with a valid DEM must not raise."""
     from osgeo import gdal
+
     from NoWires.elevation import ElevationGrid
 
     path = str(tmp_path / "normal.tif")

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Coverage push tests for cache_manager, worldcover_downloader, chart_helpers, and legend."""
@@ -165,6 +164,7 @@ class TestChartHelpersExtended:
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
+
         from NoWires.p2p.chart_helpers import setup_tooltip
 
         fig, ax = plt.subplots()
@@ -184,6 +184,7 @@ class TestChartHelpersExtended:
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
+
         from NoWires.p2p.chart_helpers import setup_tooltip
 
         fig, ax = plt.subplots()
@@ -203,6 +204,7 @@ class TestChartHelpersExtended:
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
         from qgis.PyQt.QtWidgets import QWidget
+
         from NoWires.p2p.chart_helpers import make_save_png
 
         fig, ax = plt.subplots()
@@ -215,6 +217,7 @@ class TestChartHelpersExtended:
 
     def test_make_export_csv_binds_callable(self, qgis_app):
         from qgis.PyQt.QtWidgets import QWidget
+
         from NoWires.p2p.chart_helpers import make_export_csv
 
         n = 10
@@ -231,6 +234,7 @@ class TestChartHelpersExtended:
 class TestLegendResize:
     def test_legend_resize_event(self, qgis_app):
         from qgis.PyQt.QtWidgets import QWidget
+
         from NoWires.radio_coverage.legend import CoverageLegendWidget
 
         parent = QWidget()
@@ -246,7 +250,9 @@ class TestLegendResize:
 class TestP2PChartExtended:
     def test_show_profile_chart_dock_status(self, qgis_app, monkeypatch):
         from unittest.mock import MagicMock
+
         from qgis.PyQt.QtWidgets import QMainWindow
+
         from NoWires.p2p.chart import show_profile_chart
 
         main_win = QMainWindow()

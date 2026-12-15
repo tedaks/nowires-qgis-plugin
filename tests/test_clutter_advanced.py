@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -9,28 +8,27 @@ from unittest.mock import MagicMock, patch
 from clutter.advanced import (
     ClutterComponents,
     _category_height_m,
-    compute_advanced_loss,
     _terminal_height_m,
-    compute_terminal_clutter_loss,
+    compute_advanced_loss,
     compute_path_clutter_loss,
+    compute_terminal_clutter_loss,
 )
+from clutter.categories import CLUTTER_CATEGORY_PARAMS, legacy_to_advanced_override
+from clutter.context import ClutterLossContext
 from clutter.resolve import (
     _resolve_category,
     resolve_category_advanced,
 )
-from clutter.categories import legacy_to_advanced_override
-from clutter.categories import CLUTTER_CATEGORY_PARAMS
-from clutter.context import ClutterLossContext
 
 
 def _ctx(**overrides):
-    base = dict(
-        frequency_mhz=1000.0,
-        distance_m=1000.0,
-        tx_height_m=30.0,
-        rx_height_m=2.0,
-        model="advanced",
-    )
+    base = {
+        "frequency_mhz": 1000.0,
+        "distance_m": 1000.0,
+        "tx_height_m": 30.0,
+        "rx_height_m": 2.0,
+        "model": "advanced",
+    }
     base.update(overrides)
     return ClutterLossContext(**base)
 
@@ -49,7 +47,8 @@ class TestCategoryHeightM:
         assert _category_height_m("urban", -5.0) == 15.0
 
     def test_unknown_category_falls_back_to_open(self):
-        assert _category_height_m("nonexistent_category", None) == CLUTTER_CATEGORY_PARAMS["open"]["height_m"]
+        assert (_category_height_m("nonexistent_category", None)
+                == CLUTTER_CATEGORY_PARAMS["open"]["height_m"])
 
     def test_unknown_category_override_positive_still_used(self):
         assert _category_height_m("nonexistent_category", 7.5) == 7.5
@@ -181,6 +180,7 @@ class TestComputeAdvancedLoss:
 
     def test_p2108_combined_low_band_warns_once(self, caplog):
         import logging as _logging
+
         # Reset the module-level latch so this test is independent of order.
         import clutter.resolve as clutter_resolve
         clutter_resolve._STATE.warned_low_vhf = False

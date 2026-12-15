@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 """Package repeater coverage into a portable GeoPackage (.gpkg) with raster, vectors, and style."""
-import os
 import math
+import os
+
 from osgeo import gdal, ogr, osr
+
 from NoWires.constants import EARTH_RADIUS_M, GDAL_DRIVER_NAME
 
 gdal.UseExceptions()
@@ -54,7 +56,8 @@ byte_arr[~valid] = byte_nodata
 print(f"  Raster: prx {prx_min:.0f}..{prx_max:.0f} dBm → Byte 0..250, nodata={byte_nodata}")
 
 tmp_tif = "/tmp/scaled_byte.tif"
-tmp_ds = gdal.GetDriverByName(GDAL_DRIVER_NAME).Create(tmp_tif, src_ds.RasterXSize, src_ds.RasterYSize, 1, gdal.GDT_Byte)
+tmp_ds = gdal.GetDriverByName(GDAL_DRIVER_NAME).Create(
+    tmp_tif, src_ds.RasterXSize, src_ds.RasterYSize, 1, gdal.GDT_Byte)
 tmp_ds.SetGeoTransform(src_ds.GetGeoTransform())
 tmp_ds.SetProjection(src_ds.GetProjection())
 tmp_band = tmp_ds.GetRasterBand(1)

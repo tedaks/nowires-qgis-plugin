@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -20,11 +19,11 @@ OGR marker-layer helpers for NoWires report outputs.
 
 from __future__ import annotations
 
+import contextlib
 import os
 from pathlib import Path
 
 from osgeo import ogr, osr
-
 
 _OGR_DRIVER_BY_EXT = {
     ".shp": "ESRI Shapefile",
@@ -58,10 +57,8 @@ def remove_existing_ogr_dataset(driver, path):
             driver.DeleteDataSource(str_path)
         except RuntimeError:
             _remove_shapefile_sidecars(str_path)
-            try:
+            with contextlib.suppress(OSError):
                 os.remove(str_path)
-            except OSError:
-                pass
 
 
 def _remove_shapefile_sidecars(path):
@@ -132,7 +129,7 @@ def write_p2p_marker_layer(
     try:
         ds = driver.CreateDataSource(str(path))
         if ds is None:
-            raise RuntimeError("Failed to create dataset at {}".format(path))
+            raise RuntimeError(f"Failed to create dataset at {path}")
         srs = osr.SpatialReference()
         srs.ImportFromEPSG(4326)
         srs.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
@@ -192,7 +189,7 @@ def write_single_marker(path, lat, lon, height_m, gain_dbi, power_dbm, label="TX
     try:
         ds = driver.CreateDataSource(str(path))
         if ds is None:
-            raise RuntimeError("Failed to create dataset at {}".format(path))
+            raise RuntimeError(f"Failed to create dataset at {path}")
         srs = osr.SpatialReference()
         srs.ImportFromEPSG(4326)
         srs.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)

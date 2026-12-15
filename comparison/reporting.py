@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -64,22 +63,22 @@ def resolve_output_paths(
     tmpdir: str | None = None
     if not out_a or not out_b or not out_delta:
         tmpdir = tmp_mgr.make_dir("comp", persistent=True)
-        assert tmpdir is not None
+        assert tmpdir is not None  # noqa: S101 - type narrowing, unreachable by design
     if not out_a:
-        assert tmpdir is not None
+        assert tmpdir is not None  # noqa: S101
         out_a = os.path.join(tmpdir, "coverage_a.tif")
     if not out_b:
-        assert tmpdir is not None
+        assert tmpdir is not None  # noqa: S101
         out_b = os.path.join(tmpdir, "coverage_b.tif")
     if not out_delta:
-        assert tmpdir is not None
+        assert tmpdir is not None  # noqa: S101
         out_delta = os.path.join(tmpdir, "coverage_delta.tif")
     return out_a, out_b, out_delta, out_report, tmpdir
 
 
 def build_panel_info(panel, prx_grid):
     valid_mask = ~np.isnan(prx_grid)
-    info = {
+    return {
         "tx_lat": panel["tx_lat"], "tx_lon": panel["tx_lon"],
         "tx_h": panel["tx_h"], "rx_h": panel["rx_h"],
         "f_mhz": panel["f_mhz"], "radius_km": panel["radius_km"],
@@ -90,7 +89,6 @@ def build_panel_info(panel, prx_grid):
         "total_pixels": int(prx_grid.size),
         "mean_prx": float(np.nanmean(prx_grid)) if valid_mask.any() else float("nan"),
     }
-    return info
 
 
 def build_delta_info(delta_style, threshold_db, ds):
@@ -120,7 +118,7 @@ def report_comparison_results(feedback, valid_count, total_count, delta_info, th
     feedback.pushInfo("=" * 50)
     feedback.pushInfo("COVERAGE COMPARISON RESULTS")
     feedback.pushInfo("=" * 50)
-    feedback.pushInfo("Valid delta pixels: {} / {}".format(valid_count, total_count))
+    feedback.pushInfo(f"Valid delta pixels: {valid_count} / {total_count}")
     feedback.pushInfo("Improved (A better, <-{:.1f} dB): {} ({:.1f}%)".format(
         threshold_db, delta_info["improved_pixels"], delta_info["improved_pct"]))
     feedback.pushInfo("Degraded (A worse, >+{:.1f} dB): {} ({:.1f}%)".format(

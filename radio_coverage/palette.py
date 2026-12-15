@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -34,8 +33,8 @@ def build_heatmap_stops():
 
 def apply_coverage_style(layer):
     """Apply a color ramp renderer based on signal level thresholds."""
-    from qgis.PyQt.QtGui import QColor
     from qgis.core import QgsColorRampShader, QgsRasterShader, QgsSingleBandPseudoColorRenderer
+    from qgis.PyQt.QtGui import QColor
 
     provider = layer.dataProvider()
     entries = []
@@ -43,7 +42,7 @@ def apply_coverage_style(layer):
         entry = QgsColorRampShader.ColorRampItem(
             value,
             QColor(rgba[0], rgba[1], rgba[2], rgba[3]),
-            "{} ({:.0f} dBm)".format(label, value),
+            f"{label} ({value:.0f} dBm)",
         )
         entries.append(entry)
     very_strong_rgba = SIGNAL_LEVELS[0][1]

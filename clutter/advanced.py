@@ -7,15 +7,15 @@ from dataclasses import dataclass
 
 from NoWires.clutter.categories import CLUTTER_CATEGORY_PARAMS
 from NoWires.clutter.context import ClutterLossContext, TerminalClutterLosses
+from NoWires.clutter.p833 import clutter_loss_p833
+from NoWires.clutter.p2108_height_gain import height_gain_loss
+from NoWires.clutter.p2108_terrestrial_stat import clutter_loss_p2108_terrestrial_stat
+from NoWires.clutter.p2109_bel import building_entry_loss
 from NoWires.clutter.resolve import (
     _maybe_warn_low_vhf_p2108_combined,
     _resolve_category,
     resolve_category_advanced,
 )
-from NoWires.clutter.p2108_height_gain import height_gain_loss
-from NoWires.clutter.p2108_terrestrial_stat import clutter_loss_p2108_terrestrial_stat
-from NoWires.clutter.p2109_bel import building_entry_loss
-from NoWires.clutter.p833 import clutter_loss_p833
 
 logger = logging.getLogger(__name__)
 
@@ -33,14 +33,16 @@ def _category_height_m(category: str, override_m: float | None) -> float:
     if override_m is not None and override_m >= 0.0:
         return override_m
     params = CLUTTER_CATEGORY_PARAMS.get(category, CLUTTER_CATEGORY_PARAMS["open"])
-    return float(params["height_m"])  # type: ignore[arg-type]  # heterogeneous params dict; height_m is always numeric by construction
+    # Heterogeneous params dict; height_m is always numeric by construction.
+    return float(params["height_m"])  # type: ignore[arg-type]
 
 
 def _terminal_height_m(terminal, context):
     return context.tx_height_m if terminal == "tx" else context.rx_height_m
 
 
-def compute_advanced_loss(category: str, terminal: str, context: ClutterLossContext) -> ClutterComponents:
+def compute_advanced_loss(category: str, terminal: str,
+                          context: ClutterLossContext) -> ClutterComponents:
     params = CLUTTER_CATEGORY_PARAMS.get(category, CLUTTER_CATEGORY_PARAMS["open"])
     model: str = str(params["model"])
     cch_m = _category_height_m(category, context.cch_override_m)
@@ -142,7 +144,8 @@ def compute_terminal_clutter_losses(
     enabled=False, land_cover_grid=None, tx_override=None, rx_override=None,
     context=None,
 ):
-    from NoWires.clutter import clutter_loss_db
+    # Leaf-module import: avoids the clutter/__init__ <-> advanced package cycle.
+    from NoWires.clutter.categories import clutter_loss_db
     if not enabled:
         return TerminalClutterLosses("open", "open", 0.0, 0.0, 0.0, "off")
     advanced = context is not None and context.model == "advanced"
@@ -160,7 +163,7 @@ def compute_terminal_clutter_losses(
                 theta_deg=context.bel_elevation_angle_deg,
                 p=context.percentile,
             )
-        source = tx_src if tx_src == rx_src else "{},{}".format(tx_src, rx_src)
+        source = tx_src if tx_src == rx_src else f"{tx_src},{rx_src}"
         return TerminalClutterLosses(
             tx_cat, rx_cat, tx_loss, rx_loss, total, source,
             tx_bel_db=0.0, rx_bel_db=rx_bel, total_with_bel_db=total + rx_bel,
@@ -171,8 +174,8 @@ def compute_terminal_clutter_losses(
     rx_comp = compute_advanced_loss(rx_cat, "rx", context)
     tx_cch = _category_height_m(tx_cat, context.cch_override_m)
     rx_cch = _category_height_m(rx_cat, context.cch_override_m)
-    source = tx_src if tx_src == rx_src else "{},{}".format(tx_src, rx_src)
-    method = "{}/{}".format(tx_comp.model, rx_comp.model)
+    source = tx_src if tx_src == rx_src else f"{tx_src},{rx_src}"
+    method = f"{tx_comp.model}/{rx_comp.model}"
     total = compute_path_clutter_loss(tx_comp, rx_comp)
     term_sum = tx_comp.terminal_loss_db + rx_comp.terminal_loss_db
     if term_sum > 0.0:

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -28,6 +27,7 @@ project's own tests; see NOTICE.md for attribution.
 
 from __future__ import annotations
 
+import contextlib
 import getpass
 import logging
 import math
@@ -87,10 +87,8 @@ def _ensure_dir(target):
     if not os.path.isdir(target):
         parent = os.path.dirname(target)
         tmp = tempfile.mkdtemp(dir=parent)
-        try:
+        with contextlib.suppress(OSError):
             os.chmod(tmp, DIR_PERMISSIONS)
-        except OSError:
-            pass
         try:
             os.rename(tmp, target)
         except OSError:
@@ -122,8 +120,7 @@ def tile_name_for(lat, lon):
     lon_i = math.floor(lon)
     ns = "N" if lat_i >= 0 else "S"
     ew = "E" if lon_i >= 0 else "W"
-    return "Copernicus_DSM_COG_10_{}{:02d}_00_{}{:03d}_00_DEM".format(
-        ns, abs(lat_i), ew, abs(lon_i))
+    return f"Copernicus_DSM_COG_10_{ns}{abs(lat_i):02d}_00_{ew}{abs(lon_i):03d}_00_DEM"
 
 
 def required_tiles(south, north, west, east, feedback=None, max_tiles=_MAX_TILES):
@@ -143,8 +140,8 @@ def required_tiles(south, north, west, east, feedback=None, max_tiles=_MAX_TILES
                         tiles.append(name)
     if len(tiles) > max_tiles:
         raise ValueError(
-            "Area requires {} DEM tiles (max {}). "
-            "Reduce the analysis area.".format(len(tiles), max_tiles)
+            f"Area requires {len(tiles)} DEM tiles (max {max_tiles}). "
+            "Reduce the analysis area."
         )
     return tiles
 
@@ -165,7 +162,7 @@ def download_tiles(tile_list: list[str], temp_dir: str | None = None,
         if feedback and feedback.isCanceled():
             return available
         local_tif = os.path.join(temp_dir, tile_name + ".tif")
-        tile_url = "{}{}/{}.tif".format(COPERNICUS_BASE_URL, tile_name, tile_name)
+        tile_url = f"{COPERNICUS_BASE_URL}{tile_name}/{tile_name}.tif"
         result = download_tile_with_retry(
             tile_url=tile_url,
             local_tif=local_tif,
@@ -214,12 +211,9 @@ def ensure_dem_for_area(south, north, west, east, feedback=None, proxy_opener=No
         lat_span = abs(north - south)
         lon_span = abs(east - west)
         feedback.pushInfo(
-            "AOI {:.2f}°×{:.2f}°: {} GLO-30 tile(s), "
-            "~{} MB, ~{} Mpx".format(
-                lon_span, lat_span, len(tiles),
-                len(tiles) * _EST_MB_PER_TILE,
-                round(len(tiles) * 3600 * 3600 / 1_000_000),
-            )
+            f"AOI {lon_span:.2f}°×{lat_span:.2f}°: {len(tiles)} GLO-30 tile(s), "
+            f"~{len(tiles) * _EST_MB_PER_TILE} MB, "
+            f"~{round(len(tiles) * 3600 * 3600 / 1_000_000)} Mpx"
         )
         feedback.pushInfo("Downloading DEM tiles")
 

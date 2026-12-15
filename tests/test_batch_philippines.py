@@ -1,14 +1,14 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Batch P2P and Coverage Analysis integration tests with Philippines coordinates inside QGIS 4."""
 
 import os
+
 import numpy as np
 import pytest
 
 try:
-    from qgis.core import QgsProcessingContext, QgsProcessingFeedback, QgsPointXY
+    from qgis.core import QgsPointXY, QgsProcessingContext, QgsProcessingFeedback
     _HAS_QGIS = bool(os.environ.get("QGIS_PREFIX_PATH"))
 except ImportError:
     _HAS_QGIS = False

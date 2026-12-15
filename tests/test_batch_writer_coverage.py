@@ -1,9 +1,9 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 
 import csv
 import json
+
 from NoWires.batch.writer import write_batch_csv, write_batch_json
 
 

@@ -1,9 +1,9 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Test _remove_shapefile_sidecars from report/markers.py."""
 
 import os
+
 from NoWires.report.markers import _remove_shapefile_sidecars
 
 

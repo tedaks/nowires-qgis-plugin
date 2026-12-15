@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Integration tests for comparison/outputs.py.
@@ -64,8 +63,9 @@ class TestComparisonOutputs:
         assert result["valid_count"] == 0
 
     def test_write_comparison_html_report(self, tmp_path):
-        from NoWires.comparison.outputs import write_comparison_html_report
         from pathlib import Path
+
+        from NoWires.comparison.outputs import write_comparison_html_report
         panel_a = {
             "tx_lat": 46.5, "tx_lon": 7.5, "tx_h": 30.0, "rx_h": 2.0,
             "f_mhz": 900.0, "radius_km": 5.0, "tx_power": 30.0,
@@ -88,8 +88,9 @@ class TestComparisonOutputs:
         assert "Delta Summary" in content
 
     def test_apply_delta_style_diverging(self, qgis_app, tmp_path):
-        from NoWires.comparison.outputs import apply_delta_style
         from qgis.core import QgsRasterLayer
+
+        from NoWires.comparison.outputs import apply_delta_style
         tif = str(tmp_path / "style_div.tif")
         _make_raster(tif)
         layer = QgsRasterLayer(tif, "Delta Style Test")
@@ -98,8 +99,9 @@ class TestComparisonOutputs:
             assert layer.renderer() is not None
 
     def test_apply_delta_style_threshold(self, qgis_app, tmp_path):
-        from NoWires.comparison.outputs import apply_delta_style
         from qgis.core import QgsRasterLayer
+
+        from NoWires.comparison.outputs import apply_delta_style
         tif = str(tmp_path / "style_thr.tif")
         _make_raster(tif)
         layer = QgsRasterLayer(tif, "Delta Threshold")

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -10,8 +9,8 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 
 from NoWires.radio_coverage._executor import execute_coverage_tasks
-from NoWires.radio_coverage.result_dispatch import apply_batch_results
 from NoWires.radio_coverage.pool import _make_shared_grid, _release_shared_memory
+from NoWires.radio_coverage.result_dispatch import apply_batch_results
 
 
 def _make_grids(n):

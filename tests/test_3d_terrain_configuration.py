@@ -1,14 +1,14 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
 """Verify 3D terrain configuration APIs work with QGIS 4 runtime."""
 
 import os
+
 import pytest
 
 try:
-    from qgis.core import QgsVectorLayer, Qgis
+    from qgis.core import Qgis, QgsVectorLayer
     _HAS_QGIS = bool(os.environ.get("QGIS_PREFIX_PATH"))
 except ImportError:
     _HAS_QGIS = False

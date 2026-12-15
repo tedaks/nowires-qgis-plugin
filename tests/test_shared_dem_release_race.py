@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -12,7 +11,8 @@ import numpy as np
 import pytest
 
 try:
-    multiprocessing.shared_memory.SharedMemory(create=True, size=4, name="pytest_avail_chk_shm_race")
+    multiprocessing.shared_memory.SharedMemory(
+        create=True, size=4, name="pytest_avail_chk_shm_race")
     _shim = multiprocessing.shared_memory.SharedMemory(name="pytest_avail_chk_shm_race")
     _shim.close()
     _shim.unlink()

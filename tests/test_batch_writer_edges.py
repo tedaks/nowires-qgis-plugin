@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Edge case tests for batch/writer.py CSV and JSON output."""
@@ -6,7 +5,6 @@
 import json
 import os
 import sys
-
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Unit tests for nowires.py plugin lifecycle paths."""
@@ -28,7 +27,7 @@ class TestStaleTempDirCount:
         from nowires import _stale_temp_dir_count
         base = str(tmp_path)
         for i in range(50):
-            os.makedirs(os.path.join(base, "nowires_{:04d}".format(i)))
+            os.makedirs(os.path.join(base, f"nowires_{i:04d}"))
         monkeypatch.setattr(tempfile, "gettempdir", lambda: base)
         assert 1 <= _stale_temp_dir_count(max_entries=10) <= 50
 

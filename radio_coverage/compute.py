@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -19,14 +18,14 @@ Coverage computation helpers built on the pure-Python ITM bridge.
 
 Provides a narrow wrapper for point-to-point loss calculations used by
 the coverage engine. The underlying propagation model remains in the
-bundled pure-Python itm package for reliability and maintainability.
+bundled pure-Python pyitm_ng package for reliability and maintainability.
 """
 
 import logging
 import math
 
-from NoWires.radio import build_pfl, itm_p2p_loss
 from NoWires.constants import ITM_LOSS_UPPER_BOUND
+from NoWires.radio import build_pfl, itm_p2p_loss
 
 logger = logging.getLogger(__name__)
 

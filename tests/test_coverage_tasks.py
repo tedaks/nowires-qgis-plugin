@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -7,10 +6,14 @@
 import numpy as np
 import pytest
 
-from NoWires.radio_coverage.tasks import _coverage_axis_centers, _haversine_grid, _bearing_grid, build_coverage_tasks
 from NoWires.antenna import AntennaConfig
 from NoWires.clutter.context import ClutterLossContext
-
+from NoWires.radio_coverage.tasks import (
+    _bearing_grid,
+    _coverage_axis_centers,
+    _haversine_grid,
+    build_coverage_tasks,
+)
 
 _OMNI = AntennaConfig(preset="omni")
 

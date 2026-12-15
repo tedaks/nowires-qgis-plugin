@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Regression test: validate_itm_input_ranges must validate percentages, k_factor, epsilon.
@@ -9,6 +8,7 @@ DEM download.
 """
 
 import pytest
+
 from NoWires.radio import validate_itm_input_ranges
 
 

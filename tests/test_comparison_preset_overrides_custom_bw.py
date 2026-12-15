@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See LICENSE.
@@ -96,10 +95,10 @@ def test_omni_preset_overrides_custom_bw_and_az():
 
     assert params.antenna_bw_override == 360.0, (
         "Omni preset must force antenna_bw_override=360.0, "
-        "got %s" % params.antenna_bw_override
+        f"got {params.antenna_bw_override}"
     )
     assert params.antenna_az is None, (
-        "Omni preset must force antenna_az=None, got %s" % params.antenna_az
+        f"Omni preset must force antenna_az=None, got {params.antenna_az}"
     )
 
 

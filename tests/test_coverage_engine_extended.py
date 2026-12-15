@@ -1,13 +1,12 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """Extended tests for coverage_engine.py — helper functions and edge paths."""
 
+from NoWires.clutter.context import ClutterLossContext
 from NoWires.radio_coverage.engine import (
     _build_clutter_context,
     _compute_tx_clutter_loss,
 )
-from NoWires.clutter.context import ClutterLossContext
 
 
 class TestBuildClutterContext:

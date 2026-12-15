@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Bortre Tenamo <tedaks@gmail.com>
 # SPDX-License-Identifier: MIT
 """
@@ -21,7 +20,6 @@ Extracted from p2p_chart.py for modularity.
 """
 
 import numpy as np
-
 
 __all__ = ["build_obstruction_data", "build_chart_status_text"]
 
@@ -66,8 +64,8 @@ def build_chart_status_text(result, prx_dbm, margin_db, itm_loss_db=None):
     loss = itm_loss_db if itm_loss_db is not None else result.loss_db
     if margin_db is not None:
         status = "VIABLE" if margin_db >= 0 else "NOT VIABLE"
-        status_text = "Loss: {:.1f} dB\nPrx: {:.1f} dBm\nMargin: {:.1f} dB\nStatus: {}".format(
-            loss, prx_dbm, margin_db, status)
+        status_text = (f"Loss: {loss:.1f} dB\nPrx: {prx_dbm:.1f} dBm\n"
+                       f"Margin: {margin_db:.1f} dB\nStatus: {status}")
     else:
-        status_text = "Loss: {:.1f} dB\nPrx: {:.1f} dBm".format(loss, prx_dbm)
+        status_text = f"Loss: {loss:.1f} dB\nPrx: {prx_dbm:.1f} dBm"
     return status_text

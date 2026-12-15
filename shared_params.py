@@ -10,11 +10,13 @@ from qgis.core import (
     QgsProcessingParameterNumber,
 )
 
-from NoWires.clutter.context import ClutterModel, BuildingType
 from NoWires.clutter import (
-    CLUTTER_MODEL_OPTIONS, CLUTTER_OVERRIDE_OPTIONS,
-    LandCoverGrid, clutter_override_value,
+    CLUTTER_MODEL_OPTIONS,
+    CLUTTER_OVERRIDE_OPTIONS,
+    LandCoverGrid,
+    clutter_override_value,
 )
+from NoWires.clutter.context import BuildingType, ClutterModel
 from NoWires.constants import K_FACTOR_PRESETS_OPTIONS
 from NoWires.defaults import (
     DEFAULT_BEL_ELEVATION_ANGLE_DEG,
@@ -30,7 +32,7 @@ from NoWires.defaults import (
     DEFAULT_TX_GAIN_DBI,
     DEFAULT_TX_POWER_DBM,
 )
-from NoWires.radio import ITM_MIN_N0, ITM_MAX_N0, ITM_MIN_SIGMA
+from NoWires.radio import ITM_MAX_N0, ITM_MIN_N0, ITM_MIN_SIGMA
 
 _DBL = QgsProcessingParameterNumber.Type.Double
 
@@ -233,6 +235,6 @@ def warn_if_omni_preset_discards_directional(feedback, *, antenna_preset, antenn
     if bw == 360.0 and downtilt_deg == 0.0:
         return
     feedback.pushInfo(
-        "Note: Antenna beamwidth={:.1f} and downtilt={:.1f} ignored - "
+        f"Note: Antenna beamwidth={bw:.1f} and downtilt={downtilt_deg:.1f} ignored - "
         "preset=Omni snaps to omnidirectional defaults. Choose preset=Custom "
-        "to apply directional values.".format(bw, downtilt_deg))
+        "to apply directional values.")
