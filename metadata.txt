@@ -15,8 +15,10 @@ hasProcessingProvider=yes
 
 changelog=
     Version 3.1.0
-    - BREAKING: rename bundled itm/ to pyitm_ng/ (NoWires.itm -> NoWires.pyitm_ng)
+    - Rename bundled itm/ to pyitm_ng/ (NoWires.itm -> NoWires.pyitm_ng); a deprecated NoWires.itm compatibility shim keeps old imports working
     - Rebase the bundled ITM model onto upstream pyitm-ng 0.3.0 (C++ fidelity: B_0 clamp fix, ieee_div semantics). NOTICE.md now records MIT (port) AND NTIA-PD (model).
+    - Return failed ITM results for malformed PFLs and surface NaN reference-attenuation warnings
+    - Clean up plugin timers/actions on unload; coverage worker count honors NOWIRES_MAX_WORKERS
     Version 3.0.2
     - Adopt an expanded Ruff rule set and apply mechanical lint fixes repo-wide (f-strings, import ordering, dict literals, contextlib.suppress, raise ... from, X | None hints). Zero behavior change.
     Version 3.0.1

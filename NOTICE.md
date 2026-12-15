@@ -73,7 +73,7 @@ Original MIT license text:
 **License:** MIT (Python port) AND NTIA-PD (model, algorithms, constants, reference data)  
 **Copyright:** National Telecommunications and Information Administration (NTIA)
 
-The `pyitm_ng/` directory is bundled from the tedaks/pyitm repository (distributed as `pyitm-ng`) with two local adaptations: relative imports for plugin packaging and a `k_factor` parameter threaded through the diffraction model. The pyitm-ng Python port is MIT-licensed (© 2026 tedaks); the model, its algorithms, constants and reference data remain under the NTIA notice below. The original ITM was developed by employees of the National Telecommunications and Information Administration (NTIA), an agency of the US Federal Government.
+The `pyitm_ng/` directory is bundled from the tedaks/pyitm repository (distributed as `pyitm-ng`) with two local adaptations: relative imports for plugin packaging and a `k_factor` parameter threaded through the diffraction model. The pyitm-ng Python port is MIT-licensed (© 2026 tedaks); the model, its algorithms, constants and reference data remain under the NTIA notice below. The original ITM was developed by employees of the National Telecommunications and Information Administration (NTIA), an agency of the US Federal Government. A small `itm/` compatibility shim re-exports `pyitm_ng/` for the pre-3.1.0 import path; it adds no independent upstream code.
 
 NTIA Disclaimer:
 

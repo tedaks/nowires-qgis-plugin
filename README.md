@@ -46,7 +46,7 @@ SPDX-License-Identifier: MIT
 
 NoWires does not maintain a Qt 5 compatibility layer. Source code uses QGIS 4 / Qt 6 APIs directly.
 
-No additional Python packages need to be installed. The ITM library is bundled as `pyitm_ng/` (the `pyitm-ng` package, sourced from [tedaks/pyitm](https://github.com/tedaks/pyitm)).
+No additional Python packages need to be installed. The ITM library is bundled as `pyitm_ng/` (the `pyitm-ng` package, sourced from [tedaks/pyitm](https://github.com/tedaks/pyitm)). A deprecated `NoWires.itm` compatibility shim re-exports it for pre-3.1.0 imports; new code should use `NoWires.pyitm_ng`.
 This plugin also adapts code from [tedaks/nowires](https://github.com/tedaks/nowires); see [NOTICE.md](NOTICE.md) for third-party attribution and license details.
 
 ### Developer requirements
@@ -179,6 +179,7 @@ layer and has no plans to add one.
 - `nowires.py`: main plugin class and menu/toolbar actions
 - `benchmarks/`: synthetic runtime benchmarks
 - `pyitm_ng/`: bundled ITM implementation
+- `itm/`: deprecated compatibility shim re-exporting `pyitm_ng/`
 - `tests/`: regression and unit tests, including ITM reference-vector tests
 - `metadata.txt`: QGIS plugin metadata
 

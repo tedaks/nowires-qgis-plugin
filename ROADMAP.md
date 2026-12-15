@@ -27,7 +27,7 @@ item includes its regression test specification per the TDD convention
 Released versions and their details are recorded in [CHANGELOG.md](CHANGELOG.md).
 High-level summary only:
 
-- **v3.1.0** (MAJOR, 2026-12-13) — rebased the bundled ITM onto upstream pyitm-ng 0.3.0 (C++ fidelity, `B_0` clamp fix) and renamed `itm/` → `pyitm_ng/`.
+- **v3.1.0** (MINOR, 2026-12-13) — rebased the bundled ITM onto upstream pyitm-ng 0.3.0 (C++ fidelity, `B_0` clamp fix) and renamed `itm/` → `pyitm_ng/`; a deprecated `NoWires.itm` compatibility shim preserves the old import path.
 - **v3.0.2** (PATCH, 2026-12-13) — expanded Ruff rule set; mechanical lint fixes repo-wide.
 - **v3.0.1** (PATCH, 2026-06-02) — Windows multiprocessing auto-enable, named layer-tree groups, report pointers, message-bar summaries, dialog geometry persistence, per-algorithm help and icons.
 - **v3.0.0** (MAJOR, 2026-06-01) — removed the GPL-derived Contour feature and DEM download core; relicensed to MIT.
@@ -378,21 +378,16 @@ SHA equals the tag SHA.
 **Regression test:** workflow-lint/CI test that a dispatched tag differing from
 the branch commit causes tests/integration to check out the tag.
 
-#### Resolve the versioning, changelog, and SemVer contradictions
+#### Resolve the versioning and changelog workflow contradictions
 
 - Choose one model: either require `[Unreleased]` entries per PR and determine
   the metadata bump at release time, or make bumpversion/cut-release steps
   explicit and keep `[Unreleased]` present. Update CONTRIBUTING/AGENTS and
   `pyproject.toml` bumpversion replacement accordingly.
-- The `itm/` → `pyitm_ng/` rename is labeled BREAKING but shipped in 3.1.0.
-  If 3.1.0 is public, add a deprecated `NoWires.itm` compatibility shim in this
-  PATCH; otherwise plan the next breaking release as 4.0.0 rather than a minor.
-  Reconcile the Shipped summary's `v3.1.0 (MAJOR, ...)` label with the actual
-  version number as part of the same policy decision.
+- The 3.1.0 `NoWires.itm` compatibility shim is now in place; keep it through
+  the 3.1.x line and remove it only in a future MAJOR release.
 
 **Regression tests:**
-- `test_itm_import_shim.py` — `from NoWires.itm import ...` works and emits the
-  deprecation warning.
 - CI dry-run of the documented contributor sequence; bumpversion dry-run
   asserting `[Unreleased]` remains.
 
