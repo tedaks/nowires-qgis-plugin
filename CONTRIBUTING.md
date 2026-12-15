@@ -50,7 +50,7 @@ Runs on push/PR to `main` and weekly cron. Performs Python static analysis via C
 
 ### version-check.yml — Version and Changelog Gate
 
-Runs on PRs and pushes to `main`. For PRs, skips enforcement for Dependabot PRs, PRs labelled `no-version-bump` or `release`, and docs-only diffs (explicit allowlist: `docs/*`, `README.md`, `NOTICE.md`, `ROADMAP.md`, `AGENTS.md`, `CONTRIBUTING.md`, `USERS-GUIDE.md`, `Technical_Documentation.md`). Always checks that all six version-bearing locations (metadata.txt, metadata.txt changelog, CHANGELOG.md, pyproject.toml `version`, pyproject.toml `current_version`, README.md) are aligned. Fails if metadata.txt version has not been bumped from the base branch.
+Runs on PRs and pushes to `main`. For PRs, skips enforcement for Dependabot PRs, PRs labelled `no-version-bump` or `release`, and docs-only diffs (explicit allowlist: `docs/*`, `README.md`, `NOTICE.md`, `ROADMAP.md`, `AGENTS.md`, `CONTRIBUTING.md`, `USERS-GUIDE.md`, `Technical_Documentation.md`). Always checks that all six version-bearing locations (metadata.txt, metadata.txt changelog, CHANGELOG.md, pyproject.toml `version`, pyproject.toml `current_version`, README.md) are aligned. Code PRs must add a non-empty `## [Unreleased]` section; the release PR performs the metadata bump and moves those entries to a dated section.
 
 ## Local Checks
 
@@ -174,7 +174,7 @@ For UI and Processing integration checks, copy the `NoWires` folder into your QG
 
 - Keep changes focused.
 - Update user-facing docs when behavior changes.
-- Bump `metadata.txt` version and add entries to `CHANGELOG.md` `[Unreleased]`.
+- Add entries to `CHANGELOG.md` `[Unreleased]`; the release PR performs the version bump and moves them to a dated section.
 - Preserve third-party attribution in `NOTICE.md`.
 - Avoid committing generated caches or temporary analysis outputs.
 - Do not add comments unless they explain non-obvious logic.

@@ -9,7 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [3.1.0] - 2026-12-13
+### Changed
+
+- Require a non-empty `[Unreleased]` entry from code PRs; metadata and CHANGELOG version bumps now happen in the release PR, and bumpversion preserves the `[Unreleased]` section.
+
+## [3.1.0] - 2026-12-15
 
 ### Correctness
 

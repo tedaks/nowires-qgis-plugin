@@ -12,7 +12,7 @@ Six GitHub Actions workflows guard the project:
 | `integration.yml` | push to main, push of `v*.*.*` tags, PR, workflow_dispatch, workflow_call | QGIS 4.0 Docker integration tests (digest-pinned); coverage is informational (`--cov-fail-under=0`) |
 | `benchmark.yml` | push, PR, workflow_dispatch | Benchmark smoke tests (15 min timeout) |
 | `codeql.yml` | push/PR to main, weekly Monday 06:00 UTC | CodeQL Python static analysis |
-| `version-check.yml` | PR to main, push to main | Fails if metadata.txt version not bumped or the `## [Unreleased]` section is missing; skips Dependabot PRs, `no-version-bump`/`release` labelled PRs, and docs-only diffs |
+| `version-check.yml` | PR to main, push to main | On code PRs, requires a non-empty `## [Unreleased]` section; always checks that the six version-bearing locations align; skips Dependabot PRs, `no-version-bump`/`release` labelled PRs, and docs-only diffs |
 | `release.yml` | push of `v*.*.*` tag, workflow_dispatch | Gates release on both `tests.yml` and `integration.yml` via workflow_call; verifies tag is valid semver and matches metadata.txt, builds the `NoWires-X.Y.Z.zip` plugin bundle, extracts the matching CHANGELOG section, and publishes a GitHub Release |
 
 Tool versions are pinned in `constraints-ci.txt`. Most jobs install via role-specific files (`requirements-lint.txt`, `requirements-typecheck.txt`, `requirements-test.txt`) using `pip install -c constraints-ci.txt -r requirements-<role>.txt`. Exceptions: the `audit` job installs `pip-audit` directly, and the `import-linter` job installs `import-linter` directly (both constrained by `constraints-ci.txt`). The single coverage threshold lives in `pyproject.toml` (`[tool.coverage.report] fail_under`); CI invokes `pytest --cov` without a CLI override so the project file is the source of truth.
@@ -110,7 +110,7 @@ Releases are planned in [ROADMAP.md](ROADMAP.md) and shipped as one or more focu
 
 - All PRs in the release merged in sequence
 - `tests.yml`, `integration.yml`, `benchmark.yml` green on the release commit
-- `version-check.yml` passes (metadata.txt bumped; `## [Unreleased]` section present)
+- `version-check.yml` passes (version locations aligned; code PRs carry `[Unreleased]` entries; the release PR performs the metadata bump)
 - CHANGELOG entries moved from `[Unreleased]` → `## [X.Y.Z] - YYYY-MM-DD`
 - Tag `vX.Y.Z` (triggers `release.yml`)
 - Features: manual QGIS UI test recorded in the PR description

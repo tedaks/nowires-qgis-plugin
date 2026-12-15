@@ -61,7 +61,7 @@ jobs:
 
           # Explicit allowlist of root-level doc files. CHANGELOG.md and
           # metadata.txt deliberately fall through to the catch-all so that
-          # touching them keeps version-bump enforcement on. Add new root
+          # touching them still requires an [Unreleased] entry on code PRs. Add new root
           # doc files here as they appear; an unrecognized *.md no longer
           # silently skips enforcement.
           docs_only=true
@@ -87,48 +87,23 @@ jobs:
 
           echo "enforce=true" >> "$GITHUB_OUTPUT"
 
-      - name: Check metadata version differs from base
+      - name: Check changelog has unreleased entry
         if: github.event_name == 'pull_request' && steps.gate.outputs.enforce == 'true'
         run: |
-          # tr strip protects against CRLF / trailing whitespace differences.
-          pr_version=$(grep -oP '^version=\K.*' metadata.txt | tr -d '[:space:]')
-          echo "PR version: $pr_version"
-
-          git fetch origin "${{ github.base_ref }}"
-          base_version=$(git show "origin/${{ github.base_ref }}:metadata.txt" | grep -oP '^version=\K.*' | tr -d '[:space:]')
-          echo "Base version: $base_version"
-
-          if [ "$pr_version" = "$base_version" ]; then
-            echo "ERROR: metadata.txt version ($pr_version) has not been bumped from base ($base_version)"
-            exit 1
-          fi
-          pr_parts=$(echo "$pr_version" | tr '.' ' ')
-          base_parts=$(echo "$base_version" | tr '.' ' ')
-          IFS=' ' read -ra pr_arr <<< "$pr_parts"
-          IFS=' ' read -ra base_arr <<< "$base_parts"
-          downgraded=false
-          for i in 0 1 2; do
-            if [ "${pr_arr[i]}" -lt "${base_arr[i]}" ]; then
-              downgraded=true; break
-            elif [ "${pr_arr[i]}" -gt "${base_arr[i]}" ]; then
-              break
-            fi
-          done
-          if [ "$downgraded" = "true" ]; then
-            echo "ERROR: metadata.txt version ($pr_version) is a downgrade from base ($base_version)"
-            exit 1
-          fi
-          echo "Version bump OK: $base_version -> $pr_version"
-
-      - name: Check changelog has unreleased section
-        if: github.event_name == 'pull_request' && steps.gate.outputs.enforce == 'true'
-        run: |
-          unreleased_start=$(grep -n '## \[Unreleased\]' CHANGELOG.md | head -1 | cut -d: -f1)
-          if [ -z "$unreleased_start" ]; then
+          if ! grep -q '^## \[Unreleased\]' CHANGELOG.md; then
             echo "ERROR: CHANGELOG.md missing [Unreleased] section"
             exit 1
           fi
-          echo "Changelog OK: [Unreleased] section present"
+          unreleased_body=$(awk '
+            /^## \[Unreleased\]/ { in_unreleased=1; next }
+            in_unreleased && /^## \[/ { exit }
+            in_unreleased { print }
+          ' CHANGELOG.md)
+          if [ -z "$(printf '%s' "$unreleased_body" | tr -d '[:space:]')" ]; then
+            echo "ERROR: CHANGELOG.md [Unreleased] section has no entries"
+            exit 1
+          fi
+          echo "Changelog OK: [Unreleased] entry present"
 
       - name: Check all version-bearing locations align
         run: |
