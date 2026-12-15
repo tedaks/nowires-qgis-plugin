@@ -14,15 +14,15 @@ SPDX-License-Identifier: MIT
 ### Radio Propagation
 - **Point-to-Point Analysis**: Place TX and RX points on the map. Computes ITM path loss, terrain profile with Fresnel zone analysis, generates CSV/JSON/HTML reports, and creates vector layers for the link path, Fresnel geometry, and TX/RX markers. Includes an interactive profile chart with hover callouts and export.
 - **Batch P2P Analysis**: One-to-many and many-to-one batch link computation. Ranks results by link margin and outputs a combined results layer.
-- **Coverage Analysis**: Place a transmitter, set a max analysis distance and grid resolution, then generate a heatmap raster showing received signal strength (dBm) plus range statistics derived from cells above sensitivity, with optional CSV/JSON/HTML report export. Coverage cells are sampled and georeferenced at cell centers so the heatmap lines up with the terrain and requested map extent.
-- **Coverage Comparison**: Side-by-side coverage comparison producing a delta raster (Panel A – Panel B in dB) with dual-panel statistics and optional report export.
+- **Coverage Analysis**: Place a transmitter, set a max analysis distance and grid resolution, then generate a heatmap raster showing received signal strength (dBm) plus range statistics derived from cells above sensitivity, with optional CSV/JSON/HTML/PDF report export. Coverage cells are sampled and georeferenced at cell centers so the heatmap lines up with the terrain and requested map extent.
+- **Coverage Comparison**: Side-by-side coverage comparison producing Panel A and Panel B coverage rasters plus a delta raster (Panel A – Panel B in dB), with panel/delta statistics and an optional HTML report.
 - **Antenna Presets And Pattern Files**: Antenna presets for omni, sector, and dish-style pattern planning, with optional horizontal/vertical pattern CSV files.
 - **Clutter / Land-Cover Correction**: Three clutter modes are available:
   - **Off** — no terminal clutter correction.
   - **Simple clutter correction** — flat per-category losses (legacy behaviour, unchanged).
   - **Advanced clutter correction** — ITU-R P.2108-1 §3.1 height-gain terminal correction for rural categories (0.03–3 GHz); P.2108-1 §3.2 statistical clutter loss for suburban/urban (0.5–67 GHz); ITU-R P.833-9 §2.1 Am for vegetation. Suburban/urban categories use both §3.1 and §3.2 in the overlap band (0.5–3 GHz) and take the maximum. When the antenna is at or above the canopy height, the model gates the loss to zero for that terminal.
-  - **Building entry loss (BEL)** — ITU-R P.2109-2 indoor penetration loss for the RX terminal, with traditional/thermally-efficient building types and elevation angle support. Enabled under advanced clutter settings.
-  Reports include per-terminal clutter loss (`clutter_tx_db`, `clutter_rx_db`), canopy heights (`tx_cch_m`, `rx_cch_m`), `total_path_loss_db` breakdown, BEL (`bel_rx_db`), and combined total (`total_with_bel_db`). WorldCover 2020 tiles are auto-downloaded from the ESA AWS open data bucket when clutter is enabled and no raster is supplied; users can also provide a local raster.
+  - **Building entry loss (BEL)** — ITU-R P.2109-2 indoor penetration loss for the RX terminal, with traditional/thermally-efficient building types and elevation angle support. Independent of the clutter mode: enable it with the BEL toggle.
+  P2P reports include per-terminal clutter loss (`clutter_tx_db`, `clutter_rx_db`), canopy heights (`tx_cch_m`, `rx_cch_m`), `clutter_method`, `clutter_percentile`, `total_path_loss_db` (ITM loss plus clutter and BEL when enabled) and `bel_rx_db`; coverage reports include the clutter inputs plus grid-wide mean total path loss and BEL fields. WorldCover 2020 tiles are auto-downloaded from the ESA AWS open data bucket when clutter is enabled and no raster is supplied; users can also provide a local raster.
 - **Reliability Outputs**: P2P and coverage reports include fade-margin classes plus heuristic availability guidance (a formal ITU-R P.530 calculation is planned but not yet implemented).
 - **Coverage Opacity Control**: Adjust the most recent coverage raster opacity from a live plugin dialog after the analysis finishes.
 
@@ -43,10 +43,11 @@ SPDX-License-Identifier: MIT
 - Internet connection (for DEM tile downloads)
 - GDAL (bundled with QGIS)
 - numpy (bundled with QGIS)
+- matplotlib (optional; needed for the interactive P2P profile chart)
 
 NoWires does not maintain a Qt 5 compatibility layer. Source code uses QGIS 4 / Qt 6 APIs directly.
 
-No additional Python packages need to be installed. The ITM library is bundled as `pyitm_ng/` (the `pyitm-ng` package, sourced from [tedaks/pyitm](https://github.com/tedaks/pyitm)). A deprecated `NoWires.itm` compatibility shim re-exports it for pre-3.1.0 imports; new code should use `NoWires.pyitm_ng`.
+No additional Python packages are required for the core algorithms; the interactive P2P profile chart uses matplotlib if available and is skipped otherwise. The ITM library is bundled as `pyitm_ng/` (the `pyitm-ng` package, sourced from [tedaks/pyitm](https://github.com/tedaks/pyitm)). A deprecated `NoWires.itm` compatibility shim re-exports it for pre-3.1.0 imports; new code should use `NoWires.pyitm_ng`.
 This plugin also adapts code from [tedaks/nowires](https://github.com/tedaks/nowires); see [NOTICE.md](NOTICE.md) for third-party attribution and license details.
 
 ### Developer requirements
@@ -88,8 +89,8 @@ CI uses pinned versions from [constraints-ci.txt](constraints-ci.txt) — instal
 NoWires targets QGIS 4.0+ (Qt 6 / PyQt 6). QGIS 4.0 is the first release built
 on Qt 6, and Qt 5→Qt 6 is a hard break — the two API surfaces are incompatible
 at the C++ and Python levels and cannot be bridged from one codebase without a
-compatibility shim layer. The earliest LTR on the Qt 6 line will be QGIS 4.2
-(expected October 2026); until then, institutional users on the 3.40 LTR
+compatibility shim layer. The earliest LTR on the Qt 6 line will be QGIS 4.2;
+until then, institutional users on the 3.40 LTR
 (Qt 5 / PyQt 5) are excluded. NoWires does not maintain a Qt 5 compatibility
 layer and has no plans to add one.
 
@@ -116,8 +117,8 @@ layer and has no plans to add one.
 - `clutter/p833.py`: ITU-R P.833-9 §2.1 vegetation clutter loss (Am formula)
 - `radio_coverage/engine.py`: coverage raster computation engine
 - `radio_coverage/compute.py`: shared coverage propagation helpers
-- `radio_coverage/analysis_params.py`: coverage algorithm parameter registration
-- `radio_coverage/params.py`: coverage parameter definitions and defaults
+- `radio_coverage/analysis_params.py`: coverage analysis parameter dataclass
+- `radio_coverage/params.py`: coverage parameter registration, extraction, and defaults
 - `radio_coverage/pool.py`: coverage multiprocessing pool and shared-memory management
 - `radio_coverage/_executor.py`: coverage multiprocessing executor (extracted from pool)
 - `radio_coverage/result_dispatch.py`: batch result dispatch and failure logging (extracted from pool)
@@ -131,11 +132,11 @@ layer and has no plans to add one.
 - `radio_coverage/dem_validate.py`: DEM coverage bounds validation helper for the coverage algorithm
 - `comparison/add_params.py`: comparison algorithm parameter registration
 - `comparison/panel.py`: single-panel comparison computation
-- `comparison/params.py`: comparison parameter definitions
-- `comparison/outputs.py`: comparison output helpers (vector + raster)
+- `comparison/params.py`: comparison parameter dataclass, constants, and panel-parameter extraction
+- `comparison/outputs.py`: comparison raster/styling and HTML report helpers
 - `comparison/reporting.py`: comparison report output helpers
-- `p2p/analysis_params.py`: P2P algorithm parameter registration
-- `p2p/params.py`: P2P parameter definitions and defaults
+- `p2p/analysis_params.py`: P2P analysis parameter dataclass
+- `p2p/params.py`: P2P parameter registration, defaults, and result reporting
 - `p2p/compute.py`: P2P ITM and link-budget computation
 - `p2p/outputs.py`: P2P vector output helpers
 - `p2p/outputs_internal.py`: P2P output layer and report writing (extracted from compute.py)
@@ -144,18 +145,18 @@ layer and has no plans to add one.
 - `p2p/chart_format.py`: chart axis and label formatting
 - `p2p/symbology.py`: P2P vector layer symbology
 - `p2p/report_display.py`: P2P report display in QGIS
-- `batch/analysis_params.py`: batch algorithm parameter registration
-- `batch/params.py`: batch parameter definitions and defaults
+- `batch/analysis_params.py`: batch analysis parameter dataclass
+- `batch/params.py`: batch parameter registration and defaults
 - `batch/outputs.py`: batch output helpers
-- `batch/writer.py`: batch CSV/layer writer
+- `batch/writer.py`: batch CSV/JSON/layer writer
 - `radio.py`: ITM bridge, Fresnel analysis, signal-level definitions
 - `k_factor_presets.py`: Earth-radius-factor presets and their N0 coupling (`resolve_k_factor`, `resolve_n0`), re-exported from `radio`
 - `fresnel.py`: Fresnel zone and LOS analysis
 - `elevation.py`: DEM sampling, terrain profiles, ElevationGrid class
-- `reliability.py`: formal-or-fallback availability and reliability helpers
+- `reliability.py`: heuristic-or-fallback availability and reliability helpers
 - `report/export.py`: shared CSV/JSON/HTML report writers
 - `report/pdf.py`: Qt-based PDF report writer (`QTextDocument` + `QPrinter`) used by Coverage Analysis
-- `report/payloads.py`: pure-Python report payload and marker helpers
+- `report/payloads.py`: pure-Python report payload builders
 - `report/markers.py`: TX/RX marker output helpers
 - `shared_params.py`: shared parameter registration helpers (including clutter/BEL params)
 - `shared_dem_grid.py`: shared DEM grid download and cache management

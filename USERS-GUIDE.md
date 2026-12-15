@@ -207,7 +207,7 @@ Advanced inputs include:
 - link budget values
 - Fresnel zone analysis
 - vector outputs for the path, Fresnel geometry, and TX/RX markers
-- clutter loss breakdown (`clutter_tx_db`, `clutter_rx_db`, `total_path_loss_db`) when clutter correction is enabled
+- clutter loss breakdown (`clutter_tx_db`, `clutter_rx_db`, `total_path_loss_db`) when clutter or BEL correction is enabled
 - canopy heights (`tx_cch_m`, `rx_cch_m`) when advanced clutter correction is enabled
 - antenna gain adjustment in the link budget when a directional antenna preset is used
 - optional `CSV`, `JSON`, and `HTML` reports
@@ -237,17 +237,17 @@ These exports contain the link inputs, path summary, link-budget values, Fresnel
 
 ### Reliability Output
 
-P2P reports now also include:
+P2P reports include:
 
 - `fade_margin_class`
 - `availability_method`
-- `availability_estimate_pct` when the formal method is used
+- `availability_estimate_pct` when the heuristic estimate is available
 - `reliability_summary`
 
 Interpretation:
 
-- `formal_p530` means the plugin judged the case suitable for the formal availability path
-- `fallback_margin` means the plugin used the margin-based fallback summary instead
+- `heuristic_availability` means the plugin produced its heuristic availability estimate (not an ITU-R P.530 calculation)
+- `fallback_margin` means the plugin used the fade-margin class only; no availability percentage is reported
 
 ### Profile Chart
 
@@ -260,13 +260,16 @@ Point-to-point analysis can produce an interactive profile chart showing:
 - toggle buttons for Fresnel zone, LOS, and profile line visibility
 - chart export to PNG/SVG
 
+The profile chart requires matplotlib. If matplotlib is not available in the QGIS Python environment, chart creation is skipped.
+
 ### Earth Radius Factor And Surface Refractivity (N0)
 
-The Earth-radius-factor preset does two things in point-to-point and batch
-analysis. As before, it shapes the Fresnel-zone and earth-bulge display. Since
-v2.0.0 it also sets the surface refractivity `N0`, which feeds the propagation
-calculation, so choosing a more (or less) refractive preset changes the
-predicted path loss — not just the picture:
+The Earth-radius-factor (`k`) preset and its surface-refractivity (`N0`)
+coupling affect point-to-point and batch analysis. The preset's `k` value shapes
+the Fresnel-zone and earth-bulge display and is also passed into the ITM
+smooth-earth diffraction calculation, so it affects the predicted path loss as
+well as the picture. Since v2.0.0 the preset also sets `N0` unless decoupled,
+which feeds the propagation calculation:
 
 | Preset | N0 (N-units) | Atmosphere |
 |--------|--------------|------------|
@@ -280,9 +283,10 @@ The default preset (`1.33`) maps to `N0 = 301`, the same value used before
 v2.0.0, so existing default runs are unchanged. When a preset overrides the
 `N0` you typed, the Processing log shows a note with the value it used.
 
-If you want to set `N0` yourself and let the preset affect only the Fresnel/LOS
-display (the older behavior), tick **Decouple N0 from k-factor preset**, or
-choose the **Custom** preset and enter a custom `k`.
+If you want to set `N0` yourself independently of the preset, tick **Decouple N0
+from k-factor preset**, or choose the **Custom** preset and enter a custom `k`.
+In either case `k` is still passed into the ITM calculation; only the `N0`
+coupling is removed.
 
 ### Good Defaults for New Users
 
@@ -343,6 +347,7 @@ NoWires offers three clutter modes:
 
 ```text
 total_path_loss_db = itm_loss_db + clutter_tx_db + clutter_rx_db
+                     + bel_rx_db  (when BEL is enabled)
 ```
 
 The simple loss table is:
@@ -356,7 +361,7 @@ The simple loss table is:
 | urban | 10.0 |
 
 - **Advanced clutter correction** — ITU-R P.2108-1 §3.1 height-gain terminal correction for low-frequency (0.03–3 GHz) rural categories; P.2108-1 §3.2 statistical clutter loss for suburban/urban (0.5–67 GHz); ITU-R P.833-9 §2.1 Am vegetation model (Am = 1.37 × f⁰·⁴², valid 105.9–2117.5 MHz, St. Petersburg fit) for vegetation categories. Suburban and urban categories apply both §3.1 and §3.2 in the overlap band (0.5–3 GHz) and take the maximum. Loss increases with frequency for all categories — P.833 Am is frequency-dependent (17 dB at 450 MHz, 23 dB at 900 MHz, 31 dB at 1800 MHz, 37 dB at 2600 MHz), and P.2108-1 path loss also scales with frequency. When the antenna is at or above the canopy/clutter height, the model gates the loss to zero for that terminal. An optional canopy/clutter height override (CCH_OVERRIDE) parameter lets you specify the effective canopy height.
-- **Building entry loss (BEL)** — ITU-R P.2109-2 building entry loss model. When enabled, adds indoor penetration loss at the receiver based on building type (Traditional or Thermally-efficient), elevation angle, and frequency. Applied to RX only (TX is assumed outdoor). Available under advanced clutter settings.
+- **Building entry loss (BEL)** — ITU-R P.2109-2 building entry loss model. When enabled, adds indoor penetration loss at the receiver based on building type (Traditional or Thermally-efficient), elevation angle, and frequency. Applied to RX only (TX is assumed outdoor). Available independently of the clutter mode via the BEL toggle.
 
 Use TX/RX overrides when the raster is unavailable or visibly wrong. Neither simple nor advanced clutter models sample clutter along the full path — they apply terminal corrections only.
 
@@ -366,13 +371,13 @@ When clutter is enabled and the land-cover raster field is left blank, NoWires a
 
 Advanced clutter mode applies ITU-R P.833-9 §2.1 Am for vegetation cells (a single multiply per pixel — essentially no overhead) and vectorized P.2108 for built-environment categories.
 
-#### Advanced Clutter Parameters
+#### Clutter and BEL Parameters
 
-When advanced clutter correction is enabled, additional parameters become available:
+The following clutter and BEL parameters are exposed regardless of the selected clutter mode; their effects depend on the mode as noted:
 
-- **Clutter Percentile** (0.01–99.99, default 50.0): Location percentile for P.2108-1 §3.2 statistical clutter loss and P.2109-2 building entry loss. Lower percentile → lower loss (loss not exceeded for that percentage of locations). The same knob controls both §3.2 and BEL.
-- **Street Width** (5–100 m, default 27): Street width parameter for P.2108-1 §3.1 height-gain terminal correction.
-- **BEL Enabled** (boolean, default off): When enabled, P.2109-2 building entry loss is added to the RX terminal. TX terminal BEL is always 0.0 (outdoor transmitter).
+- **Clutter Percentile** (0.01–99.99, default 50.0): Location percentile for P.2108-1 §3.2 statistical clutter loss (advanced mode) and P.2109-2 building entry loss. Lower percentile → lower loss (loss not exceeded for that percentage of locations). The same knob controls both §3.2 and BEL; in simple clutter mode it only affects BEL.
+- **Street Width** (5–100 m, default 27): Street width parameter for P.2108-1 §3.1 height-gain terminal correction. Only used by the advanced §3.1 model.
+- **BEL Enabled** (boolean, default off): When enabled, P.2109-2 building entry loss is added to the RX terminal independently of the clutter mode. TX terminal BEL is always 0.0 (outdoor transmitter).
 - **BEL Building Type** (Traditional / Thermally-efficient, default Traditional): Building type for P.2109-2. Thermally-efficient buildings have substantially higher loss at most frequencies.
 - **BEL Elevation Angle** (0–90°, default 0): Elevation angle of the path at the building façade. Higher angles increase BEL at 0.212 dB per degree. Default 0° corresponds to horizontal incidence.
 
@@ -392,18 +397,18 @@ No user configuration is needed for this dispatch — the correct model is appli
 
 ### Clutter in Reports
 
-Both P2P and coverage reports include clutter loss fields:
+P2P reports include the clutter loss fields:
 
 - `clutter_source`: describes where the clutter data came from (e.g. `override`, a raster path, or `fallback_open`)
 - `clutter_method`: which sub-models were applied (e.g. `§3.1+§3.2/p833`)
 - `clutter_percentile`: the location percentile used for §3.2 and BEL calculations
 - `clutter_tx_db`: TX terminal clutter loss
 - `clutter_rx_db`: RX terminal clutter loss
-- `total_path_loss_db`: ITM loss plus both terminal clutter losses (excluding BEL)
+- `tx_cch_m` / `rx_cch_m`: effective canopy/clutter heights used at TX/RX (0.0 in simple mode)
+- `total_path_loss_db`: ITM loss plus both terminal clutter losses and BEL when enabled
 - `bel_rx_db`: RX building entry loss from P.2109-2 (0.0 when BEL not enabled)
-- `total_with_bel_db`: total path loss including clutter and BEL
 
-For coverage, `itm_loss_db` and `total_path_loss_db` are grid-wide means over valid pixels.
+Coverage reports include the clutter inputs (`clutter_model`, `clutter_source`, `clutter_percentile`) and the results `itm_loss_db`, `clutter_tx_db`, `clutter_rx_db`, `total_path_loss_db`, and `bel_rx_db`; `itm_loss_db`, `total_path_loss_db`, and `bel_rx_db` are grid-wide means over valid pixels. `total_with_bel_db` is an internal clutter-calculation field, not a separate report field.
 
 Advanced inputs include:
 
@@ -450,20 +455,20 @@ Coverage analysis can also write:
 - `CSV`
 - `JSON`
 - `HTML`
-- `PDF` — rendered from the HTML template via Qt's `QTextDocument` + `QPrinter`. Falls back silently when Qt print support isn't available in the host install.
+- `PDF` — rendered from the HTML template via Qt's `QTextDocument` + `QPrinter`. Falls back with a warning in the Processing log when Qt print support isn't available in the host install.
 
 These exports contain the key coverage inputs plus the derived summary values, including usable distance metrics and received-signal statistics.
 
-Coverage reports now also include:
+Coverage reports include:
 
 - `fade_margin_class`
 - `availability_method`
-- `availability_estimate_pct` when the formal path is used
+- `availability_estimate_pct` when the heuristic estimate is available
 - `reliability_summary`
-- `clutter_source`, `clutter_tx_db`, `clutter_rx_db`, and `total_path_loss_db` when clutter correction is enabled
+- clutter inputs (`clutter_model`, `clutter_source`, `clutter_percentile`) and results (`clutter_tx_db`, `clutter_rx_db`, `total_path_loss_db`, `bel_rx_db`)
 - `itm_loss_db` (grid-wide mean over valid pixels)
 
-Coverage can fall back more often than P2P because not every raster cell is a good candidate for the formal availability method.
+`availability_method` is `heuristic_availability` when the heuristic estimate was produced and `fallback_margin` otherwise. Coverage can report `fallback_margin` when there are no usable cells (maximum usable distance 0). The availability numbers are heuristic, not an ITU-R P.530 calculation.
 
 ### Adjusting Coverage Opacity
 
@@ -485,7 +490,7 @@ The tool reports:
 - percent of pixels above sensitivity
 - min, max, and mean received signal
 
-Transparent or faint areas usually indicate very weak or no service, depending on the rendered signal level and raster NoData behavior. Areas near the transmitter with the strongest signals appear as the darkest green (Very Strong, > -30 dBm).
+Transparent or faint areas usually indicate very weak or no service, depending on the rendered signal level and raster NoData behavior. Areas near the transmitter with the strongest signals appear as the darkest green (Very Strong, -30 dBm and above).
 
 The heatmap should track the same north-up orientation as the basemap and NoWires DEM. If a raster appears offset or upside down, make sure you are using a current plugin build and remove any older copy of the plugin before reinstalling.
 
@@ -495,15 +500,15 @@ Use this tool to compare two coverage configurations side-by-side and see where 
 
 ### What It Produces
 
-- A delta raster showing the difference in path loss between Panel A and Panel B (positive values mean Panel A has higher loss)
-- Dual-panel statistics with min, max, mean, and standard deviation
-- Optional CSV, JSON, and HTML reports
+- Panel A and Panel B coverage rasters, plus a delta raster showing the difference in path loss between Panel A and Panel B (positive values mean Panel A has higher loss)
+- Panel statistics (valid/total pixels and mean received power) and delta statistics (improved/degraded/unchanged counts and percentages, min/max/mean delta)
+- Optional HTML report
 
 ### Basic Steps
 
 1. Open `Coverage Comparison` from the Processing Toolbox or the NoWires menu.
 2. Configure Panel A parameters (TX point, frequency, power, heights, etc.).
-3. Configure Panel B parameters (same TX point, potentially different radio settings).
+3. Configure Panel B parameters (its TX point must be co-located with Panel A's within the validation tolerance; the panels share a DEM, radius, and grid size, while radio settings can differ).
 4. Run the tool.
 5. Review the delta raster and summary statistics.
 
