@@ -31,6 +31,7 @@ import contextlib
 import logging
 import os
 import random
+import stat
 import time
 import urllib.error
 from urllib.parse import urlsplit
@@ -132,6 +133,26 @@ def _cleanup_tmp(path):
         os.unlink(path)
 
 
+def _remove_stale_tmp(tmp_path):
+    """Remove a stale regular temp file without touching symlinks or directories."""
+    try:
+        st = os.lstat(tmp_path)
+    except OSError:
+        return
+    if stat.S_ISREG(st.st_mode):
+        with contextlib.suppress(OSError):
+            os.unlink(tmp_path)
+
+
+def _open_secure_tmp(tmp_path):
+    """Create a new temp file exclusively and without following symlinks."""
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+    flags |= getattr(os, "O_NOFOLLOW", 0)
+    flags |= getattr(os, "O_BINARY", 0)
+    fd = os.open(tmp_path, flags, 0o600)
+    return os.fdopen(fd, "wb")
+
+
 def _download_to_tmp(opener, tile_url, tmp_path, base_url, socket_timeout,
                      max_bytes, base_name_label, feedback):
     """Stream *tile_url* into *tmp_path*; return (bytes_received, expected_size).
@@ -162,7 +183,7 @@ def _download_to_tmp(opener, tile_url, tmp_path, base_url, socket_timeout,
             return (None, expected)
 
         bytes_received = 0
-        with open(tmp_path, "wb") as handle:
+        with _open_secure_tmp(tmp_path) as handle:
             while True:
                 if feedback and feedback.isCanceled():
                     return (None, expected)
@@ -214,6 +235,7 @@ def download_tile_with_retry(
             return None
 
         try:
+            _remove_stale_tmp(tmp_path)
             bytes_received, expected = _download_to_tmp(
                 opener, tile_url, tmp_path, base_url, socket_timeout,
                 max_bytes, base_name_label, feedback)

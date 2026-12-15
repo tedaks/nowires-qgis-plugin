@@ -215,7 +215,9 @@ def run_p2p_analysis(params: P2PAnalysisParams):
             from NoWires.algorithm._project_paths import _project_or_temp_dir
             temp_dir = _project_or_temp_dir(tmp_mgr, p.context, p.feedback, "p2p_outputs")
         else:
-            temp_dir = None
+            # The Fresnel line layer is derived and always needs a temp location.
+            temp_dir = tmp_mgr.make_dir("p2p_lines", persistent=True)
+            tmp_mgr.warn_persistent(p.feedback)
         (profile_path, fresnel_poly_path, fresnel_lines_path,
          markers_path) = _write_p2p_output_layers(
                 srs, {"profile_dest": p.profile_dest, "fresnel_dest": p.fresnel_dest,

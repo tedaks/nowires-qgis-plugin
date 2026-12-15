@@ -28,7 +28,7 @@ def _patch_env():
 def test_uses_mkdtemp_rename_not_makedirs():
     """When target is missing, mkdtemp+rename is used instead of os.makedirs."""
     os_makedirs = mock.Mock()
-    os_lstat = mock.Mock(side_effect=OSError("no such file"))
+    os_lstat = mock.Mock(side_effect=FileNotFoundError("no such file"))
     os_stat = mock.Mock(return_value=mock.Mock(st_mode=0o40700))
     os_chmod = mock.Mock()
     os_rename = mock.Mock(side_effect=lambda src, dst: None)
@@ -68,7 +68,7 @@ def test_mkdtemp_rename_is_not_fallback_only():
     with mock.patch.multiple(
         "NoWires.dem_downloader.os",
         makedirs=os_makedirs,
-        lstat=mock.Mock(side_effect=OSError("no such file")),
+        lstat=mock.Mock(side_effect=FileNotFoundError("no such file")),
         stat=mock.Mock(return_value=mock.Mock(st_mode=0o40700)),
         chmod=mock.Mock(),
         rename=os_rename,
@@ -92,6 +92,8 @@ def test_existing_valid_dir_no_creation_calls():
     st.st_mode = stat_module.S_IFDIR
     mkdtemp_fn = mock.Mock()
     os_makedirs = mock.Mock()
+    os_open = mock.Mock(return_value=42)
+    os_close = mock.Mock()
 
     with mock.patch.multiple(
         "NoWires.dem_downloader.os",
@@ -99,6 +101,8 @@ def test_existing_valid_dir_no_creation_calls():
         lstat=mock.Mock(return_value=st),
         stat=mock.Mock(return_value=mock.Mock(st_mode=0o40700)),
         chmod=mock.Mock(),
+        open=os_open,
+        close=os_close,
     ), mock.patch.object(
         os.path, "isdir", return_value=True
     ), mock.patch.object(

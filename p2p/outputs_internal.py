@@ -3,6 +3,7 @@
 """Internal P2P output helpers: vector layer writing and report file output."""
 
 import os
+import uuid
 
 from NoWires.p2p.analysis_params import P2PAnalysisParams
 from NoWires.p2p.outputs import write_fresnel_zone, write_profile_line
@@ -22,8 +23,11 @@ def _write_p2p_output_layers(srs, paths, params: P2PAnalysisParams,
         paths["fresnel_dest"] or os.path.join(paths["temp_dir"], "fresnel_zone.shp"))
     markers_path = (
         paths["markers_dest"] or os.path.join(paths["temp_dir"], "p2p_markers.shp"))
-    _poly_root, _poly_ext = os.path.splitext(fresnel_poly_path)
-    fresnel_lines_path = f"{_poly_root}_lines{_poly_ext}"
+    _, _poly_ext = os.path.splitext(fresnel_poly_path)
+    fresnel_lines_path = os.path.join(
+        paths["temp_dir"],
+        f"fresnel_lines_{uuid.uuid4().hex}{_poly_ext or '.shp'}",
+    )
     write_fresnel_zone(fresnel_poly_path, fresnel_lines_path, srs,
         params.tx_lat, params.tx_lon, params.rx_lat, params.rx_lon,
         dist_arr, terrain_bulge, los_h, fresnel_r, dist_m)

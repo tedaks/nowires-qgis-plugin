@@ -85,6 +85,26 @@ class TestRemoveExistingOGRDataset:
         from report.markers import remove_existing_ogr_dataset
         remove_existing_ogr_dataset(None, "/does/not/exist.gpkg")
 
+    def test_non_shapefile_sidecar_not_removed_on_delete_error(self, tmp_path):
+        from report.markers import remove_existing_ogr_dataset
+
+        path = tmp_path / "data.gpkg"
+        path.write_text("dataset", encoding="utf-8")
+        unrelated = tmp_path / "data.shx"
+        unrelated.write_text("keep me", encoding="utf-8")
+
+        class _FailingDriver:
+            def DeleteDataSource(self, _path):
+                raise RuntimeError("simulated failure")
+
+            def GetName(self):
+                return "GPKG"
+
+        remove_existing_ogr_dataset(_FailingDriver(), str(path))
+
+        assert not path.exists()
+        assert unrelated.read_text(encoding="utf-8") == "keep me"
+
 
 class TestBuildP2PMarkerRecords:
     def test_build_marker_records_tx_rx(self):
