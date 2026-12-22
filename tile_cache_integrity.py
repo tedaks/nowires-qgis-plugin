@@ -10,6 +10,7 @@ import contextlib
 import hashlib
 import logging
 import os
+import stat
 
 logger = logging.getLogger(__name__)
 _SHA256_EXT = ".sha256"
@@ -23,6 +24,17 @@ def cleanup_sidecar(tif_path):
     sidecar = sidecar_path(tif_path)
     with contextlib.suppress(OSError):
         os.unlink(sidecar)
+
+
+def _remove_stale_sidecar(tif_path):
+    sidecar = sidecar_path(tif_path)
+    try:
+        st = os.lstat(sidecar)
+    except OSError:
+        return
+    if stat.S_ISREG(st.st_mode):
+        with contextlib.suppress(OSError):
+            os.unlink(sidecar)
 
 
 def verify_checksum(tif_path):
@@ -55,7 +67,12 @@ def write_checksum(tif_path):
             if not chunk:
                 break
             sha256.update(chunk)
-    with open(sidecar_path(tif_path), "w") as f:
+    _remove_stale_sidecar(tif_path)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+    flags |= getattr(os, "O_NOFOLLOW", 0)
+    flags |= getattr(os, "O_BINARY", 0)
+    fd = os.open(sidecar_path(tif_path), flags, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write(sha256.hexdigest())
 
 

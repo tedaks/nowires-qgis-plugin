@@ -56,7 +56,13 @@ def remove_existing_ogr_dataset(driver, path):
         try:
             driver.DeleteDataSource(str_path)
         except RuntimeError:
-            _remove_shapefile_sidecars(str_path)
+            driver_name = (
+                getattr(driver, "GetName", lambda: "")()
+                if driver is not None
+                else ""
+            )
+            if driver_name == "ESRI Shapefile":
+                _remove_shapefile_sidecars(str_path)
             with contextlib.suppress(OSError):
                 os.remove(str_path)
 
@@ -217,4 +223,3 @@ def write_single_marker(path, lat, lon, height_m, gain_dbi, power_dbm, label="TX
     finally:
         ds = None
     return str(path)
-

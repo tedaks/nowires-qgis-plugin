@@ -27,14 +27,12 @@ project's own tests; see NOTICE.md for attribution.
 
 from __future__ import annotations
 
-import contextlib
 import getpass
 import logging
 import math
 import os
 import re
 import ssl
-import stat
 import tempfile
 import urllib.request
 from typing import Any
@@ -42,6 +40,7 @@ from typing import Any
 from qgis.core import QgsGeometry, QgsPointXY, QgsRectangle
 
 from NoWires.constants import DEM_NODATA, DIR_PERMISSIONS
+from NoWires.fs_utils import ensure_private_dir
 from NoWires.geo_bounds import longitude_intervals
 from NoWires.tile_download_base import download_tile_with_retry
 from NoWires.tile_merge import clip_and_merge_tiles
@@ -58,48 +57,8 @@ _EST_MB_PER_TILE = 25
 
 
 def _ensure_dir(target):
-    """Create *target* as a directory safely, avoiding symlink TOCTOU races.
-
-    Uses os.lstat + O_DIRECTORY|O_NOFOLLOW validation for an existing entry and
-    an atomic tempfile.mkdtemp + os.rename when creating. Falls back to the
-    temporary path if the rename cannot complete.
-    """
-    try:
-        st = os.lstat(target)
-        if stat.S_ISLNK(st.st_mode):
-            logger.warning("Removing symlink at %s", target)
-            os.unlink(target)
-        elif not os.path.isdir(target):
-            logger.warning("Removing non-directory at %s", target)
-            os.unlink(target)
-        else:
-            dir_flag = getattr(os, "O_DIRECTORY", None)
-            nofollow_flag = getattr(os, "O_NOFOLLOW", None)
-            if dir_flag is not None and nofollow_flag is not None:
-                try:
-                    fd = os.open(target, os.O_RDONLY | dir_flag | nofollow_flag)
-                    os.close(fd)
-                except OSError:
-                    logger.warning("Removing unsafe directory at %s", target)
-                    os.unlink(target)
-    except OSError:
-        pass
-    if not os.path.isdir(target):
-        parent = os.path.dirname(target)
-        tmp = tempfile.mkdtemp(dir=parent)
-        with contextlib.suppress(OSError):
-            os.chmod(tmp, DIR_PERMISSIONS)
-        try:
-            os.rename(tmp, target)
-        except OSError:
-            logger.debug("Could not rename %s to %s; using temp path", tmp, target)
-            return tmp
-    try:
-        if os.stat(target).st_mode & 0o777 != DIR_PERMISSIONS:
-            os.chmod(target, DIR_PERMISSIONS)
-    except OSError:
-        pass
-    return target
+    """Create *target* as a private directory with ownership/symlink validation."""
+    return ensure_private_dir(target)
 
 
 def get_temp_dir(create=True):

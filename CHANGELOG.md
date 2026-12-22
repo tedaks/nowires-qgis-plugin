@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Harden per-user DEM/WorldCover cache directories against pre-created symlinks and non-owned paths; fall back to private directories and create temp/sidecar files exclusively without following links.
+- Write the derived P2P Fresnel lines layer to a unique temporary path, reject existing target files, and restrict shapefile-sidecar cleanup to shapefile outputs.
+
 ### Changed
 
 - Require a non-empty `[Unreleased]` entry from code PRs; metadata and CHANGELOG version bumps now happen in the release PR, and bumpversion preserves the `[Unreleased]` section.

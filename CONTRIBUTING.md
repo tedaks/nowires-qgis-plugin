@@ -24,7 +24,7 @@ All Python source files in this project must strictly adhere to a maximum of **3
 
 ## CI Pipeline
 
-The project uses six GitHub Actions workflows run on every push and pull request:
+The project uses six GitHub Actions workflows (their triggers are summarized in [AGENTS.md](AGENTS.md)):
 
 ### tests.yml — Lint, Type-Check, Audit, Unit Tests
 

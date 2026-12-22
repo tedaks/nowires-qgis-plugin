@@ -6,7 +6,7 @@ import hashlib
 import os
 import re
 import urllib.error
-from unittest.mock import mock_open, patch
+from unittest.mock import mock_open
 
 import pytest
 
@@ -154,7 +154,7 @@ class _DegenerateDataset:
 # ---------------------------------------------------------------------------
 
 @pytest.mark.skipif(_HAS_REAL_QGIS, reason="mock_open interferes with QGIS runtime")
-def test_cancel_mid_download_flushes_and_cleans_tmp():
+def test_cancel_mid_download_flushes_and_cleans_tmp(monkeypatch):
     """Cancel during chunk read must call f.flush() and remove tmp.
 
     Verifies the Issue #7 fix: explicit f.flush() is used instead of
@@ -168,15 +168,15 @@ def test_cancel_mid_download_flushes_and_cleans_tmp():
     opener = _FakeOpener(response)
 
     m = mock_open()
-    with patch("builtins.open", m):
-        result = tdb.download_tile_with_retry(
-            tile_url="https://example.test/tile.tif",
-            local_tif="/tmp/test_tile.tif",
-            base_name_label="test",
-            feedback=feedback,
-            max_retries=1,
-            opener=opener,
-        )
+    monkeypatch.setattr(tdb, "_open_secure_tmp", lambda _path: m())
+    result = tdb.download_tile_with_retry(
+        tile_url="https://example.test/tile.tif",
+        local_tif="/tmp/test_tile.tif",
+        base_name_label="test",
+        feedback=feedback,
+        max_retries=1,
+        opener=opener,
+    )
 
     assert result is None
     handle = m.return_value
